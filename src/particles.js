@@ -71,7 +71,7 @@ export class Particles {
             float sr=.05+pow(aSeed.x,1.25)*17., sa=fract(aSeed.y*977.)*TAU+uTime*.012; vec2 sxz=vec2(cos(sa),sin(sa))*sr; vec2 gg,g2;
             float sy=swell(sxz,uTime,gg)+ripples(sxz,uTime,g2)*.35+${SEA_Y.toFixed(2)};
             float lift=pow(aSeed.z,14.)*1.6; 
-            sy+=.012+lift*(.6+.4*sin(uTime*.3+aSeed.x*40.));
+            sy+=.012+lift*(.6+.4*sin(uTime*.3+aSeed.x*40.))+step(.9945,aSeed.y)*(.12+.5*aSeed.z);
             wp.xyz=mix(wp.xyz,vec3(sxz.x,sy,sxz.y),sea);
             float tw=pow(.5+.5*sin(uTime*(.5+aSeed.z*1.5)+aSeed.w*60.),10.);
             fc=mix(fc,mix(uFieldA,uFieldB,aSeed.y)+uAccent*length(g2)*.6,sea); fb=mix(fb,(.12+2.2*tw+length(g2)*2.2)*(lift>.02?.5:1.),sea);
