@@ -3,6 +3,7 @@ import { World } from './world.js'
 import { CHAPTERS, FREE, PARTS } from './journey.js'
 import { DEPTH, KIND, PLURAL } from './depth.js'
 import { Sound } from './audio.js'
+import { drawField } from './keepsake.js'
 
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search)
 const mobile = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -16,7 +17,9 @@ function boot() {
   const sound = new Sound()
   let i = -1, textKey = ''
   const title = $('#title'), text = $('#text'), copy = $('#copy'), next = $('#next'), back = $('#back'), hint = $('#hint'), pick = $('#pick'), ring = $('#ring')
-  const last = CHAPTERS.length - 1, steps = last - 1, at = id => CHAPTERS.findIndex(c => c.id === id)
+  const last = CHAPTERS.length - 1, at = id => CHAPTERS.findIndex(c => c.id === id), steps = at('aterkomsten'), JOURNEY = PARTS.flatMap(p => p[1])
+  const buzz = ms => { if (!still) try { navigator.vibrate?.(ms) } catch {} } // a small tick in the hand, where the phone can
+  try { world.given = JSON.parse(sessionStorage.getItem('mf-given')) ?? {} } catch {}
   const cards = $('#cards'), bars = $('#bars'), up = $('#up')
 
   // ---- size and adaptive resolution
@@ -34,8 +37,10 @@ function boot() {
     n = Math.max(0, Math.min(last, n)); if (n === i) return
     i = n; const c = CHAPTERS[i]
     world.go(i); sound.chapter(i, c)
-    body.dataset.ch = c.id; body.classList.toggle('start', i === 0); body.classList.toggle('free', !!c.free); body.classList.remove('done')
-    if (i) say(c.title, c.text, c.id); else { textKey = ''; copy.classList.remove('in') }
+    body.dataset.ch = c.id; body.classList.toggle('start', i === 0); body.classList.toggle('free', !!c.free); body.classList.toggle('end', !!c.end); body.classList.remove('done')
+    if (i && !c.end) say(c.title, c.text, c.id); else { clearTimeout(say.t); textKey = ''; copy.classList.remove('in') }
+    seen = false; if (c.end) finish()
+    try { sessionStorage.setItem('mf-given', JSON.stringify(world.given)) } catch {}
     ring.style.strokeDashoffset = 12 * (1 - Math.min(1, i / steps))
     shut(true); $('#deep').hidden = !DEPTH[c.id]
     back.hidden = i === 0; next.setAttribute('aria-label', i === last ? 'Börja om' : 'Vidare')
@@ -44,7 +49,18 @@ function boot() {
   }
   next.onclick = () => go(i === last ? 0 : i + 1)
   back.onclick = () => go(i - 1)
-  $('#begin').onclick = () => { sound.start(); go(1) }
+
+  // ---- the first gesture is the one the whole journey is made of: hold, and something begins
+  const begin = $('#begin'), HOLD = 1.3
+  let taps = 0, downAt = 0
+  const start = () => { if (i) return; taps = 0; sound.start(); world.given = {}; buzz(18); go(1) }
+  // a key press is enough. So is a second tap, for anyone who cannot hold.
+  begin.onclick = e => {
+    if (i) return
+    if (e.detail === 0 || !downAt || ++taps > 1) return start()
+    begin.classList.add('more'); begin.firstElementChild.textContent = 'Håll kvar'
+    clearTimeout(begin.t); begin.t = setTimeout(() => { begin.classList.remove('more'); begin.firstElementChild.textContent = 'Håll för att börja' }, 2400)
+  }
 
   const url = () => { const c = CHAPTERS[i]; try { history.replaceState(null, '', i ? '#' + c.id + (card >= 0 ? '/' + (card + 1) : '') : location.pathname + location.search) } catch {} }
 
@@ -90,17 +106,22 @@ function boot() {
   // ---- free exploration
   pick.innerHTML = FREE.map(([id, n]) => `<button data-f="${id}">${n}</button>`).join('')
   const mark = id => pick.querySelectorAll('button').forEach(b => { const on = b.dataset.f === id; b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: still ? 'auto' : 'smooth' }) })
-  pick.onclick = e => { const id = e.target.dataset?.f; if (id) { mark(id); world.choose(id); sound.tap() } }
+  pick.onclick = e => { const id = e.target.dataset?.f; if (id) { mark(id); world.choose(id); sound.voice(CHAPTERS.find(c => c.form === id && !c.free)?.id ?? 'ditt-falt'); sound.tap() } }
 
   // ---- touch is attention
   const xy = e => [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2]
   let pid = null
-  canvas.addEventListener('pointerdown', e => { if (pid !== null) return; pid = e.pointerId; canvas.setPointerCapture(pid); world.pointer(...xy(e), true); sound.start() })
-  canvas.addEventListener('pointermove', e => { if (pid === null ? e.pointerType === 'mouse' : e.pointerId === pid) world.pointer(...xy(e), pid !== null) })
-  for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { if (e.pointerId === pid) { pid = null; world.pointer(...xy(e), false) } })
+  const down = e => { if (pid !== null) return; pid = e.pointerId; e.currentTarget.setPointerCapture(pid); world.pointer(...xy(e), true); sound.start() }
+  const move = e => { if (pid === null ? e.pointerType === 'mouse' : e.pointerId === pid) world.pointer(...xy(e), pid !== null) }
+  canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move)
+  // the button at the start is part of the field: a finger on it reaches the sea underneath
+  begin.addEventListener('pointerdown', e => { downAt = performance.now(); down(e) }); begin.addEventListener('pointermove', move)
+  // a touch only counts as a gesture when it lifts, so that is when sound may begin
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === pid) { pid = null; world.pointer(...xy(e), false) } if (sound.ctx || e.target === canvas || e.target === begin) sound.start() })
   for (const n of ['touchstart', 'contextmenu', 'gesturestart', 'dblclick']) canvas.addEventListener(n, e => e.preventDefault(), { passive: false })
+  begin.addEventListener('contextmenu', e => e.preventDefault())
   addEventListener('keydown', e => {
-    if (sheet.open) return
+    if (sheet.open || keep.open) return
     if (card >= 0) {
       if (e.key === 'Escape') return shut()
       const s = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (s) { e.preventDefault(); return place(Math.max(0, Math.min(cards.children.length - 1, card + s)), true) }
@@ -111,7 +132,7 @@ function boot() {
   })
   addEventListener('keyup', e => { if (e.key === ' ') world.pointer(world.ptr.x, world.ptr.y, false) })
 
-  world.on.settled = () => { sound.bloom(); body.classList.add('done') }
+  world.on.settled = real => { sound.bloom(); body.classList.add('done'); if (real) buzz(14) }
   world.on.montage = () => sound.bloom()
 
   // ---- sound, overview
@@ -123,11 +144,11 @@ function boot() {
     for (const b of tabs.children) { const on = b.dataset.t === k; b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }) }
     list.scrollTop = 0
     if (k === 'om') { list.innerHTML = ''; list.append($('#about').content.cloneNode(true)); return }
+    const row = (go, a, b) => `<button class="row" data-go="${go}"${go === CHAPTERS[i].id ? ' aria-current="step"' : ''}><span>${a}</span><small>${b}</small></button>`
     list.innerHTML = PARTS.map(([name, ids]) => {
-      const row = (go, a, b) => `<button class="row" data-go="${go}"${go === CHAPTERS[i].id ? ' aria-current="step"' : ''}><span>${a}</span><small>${b}</small></button>`
       const rows = ids.map(id => { const c = CHAPTERS[at(id)]; return k === 'resa' ? row(id, c.title, c.text) : DEPTH[id].map((d, j) => d.k === k ? row(id + '/' + (j + 1), d.h ?? `”${d.q}”`, d.q ? d.by : c.title) : '').join('') }).join('')
       return rows && `<h3>${name}</h3>${rows}`
-    }).join('') + (k === 'resa' ? `<h3>Ditt fält</h3><button class="row" data-go="ditt-falt"><span>Vad vill du se?</span><small>Ge form åt vad du vill.</small></button>` : '')
+    }).join('') + (k === 'resa' ? `<h3>Ditt fält</h3>${row('slutet', 'Det du gav', 'Din uppmärksamhet, som en bild.')}${row('ditt-falt', 'Vad vill du se?', 'Ge form åt vad du vill.')}` : '')
   }
   $('#map').onclick = () => { show('resa'); sheet.showModal() }
   tabs.onclick = e => { const k = e.target.dataset.t; if (k) show(k) }
@@ -135,15 +156,57 @@ function boot() {
   sheet.onclick = e => { if (e.target === sheet || e.target.closest('.close')) sheet.close() }
   function visit(h, push = true) { const [id, j] = h.split('/'), n = at(id); if (n < 0) return false; go(n, push); if (j) open(j - 1); else shut(); return true }
 
+  // ---- the end: what you gave, and a picture of it to keep
+  const keep = $('#keep'), pic = $('#pic'), gave = $('#gave')
+  const span = s => { s = Math.round(s); const m = s / 60 | 0, r = s % 60, a = m && (m === 1 ? '1 minut' : m + ' minuter'), b = r && (r === 1 ? '1 sekund' : r + ' sekunder'); return a && b ? a + ' och ' + b : a || b || '' }
+  const total = () => JOURNEY.reduce((a, id) => a + (world.given[id] ?? 0), 0)
+  function finish() { const s = total(); gave.hidden = s < 8; gave.textContent = s < 8 ? '' : `Du gav fältet ${span(s)} av din uppmärksamhet.` }
+  $('#mine').onclick = async () => {
+    const s = total(); sound.start(); keep.showModal()
+    await drawField(pic, { steps: JOURNEY.map(id => { const c = CHAPTERS[at(id)]; return { title: c.title, color: c.tunnel ? c.pal.acc : c.pal.obj, secs: world.given[id] ?? 0 } }), line: s < 8 ? '' : span(s) + ' av uppmärksamhet', date: new Date() })
+    keep.classList.add('in'); sound.bloom()
+  }
+  keep.onclick = e => { if (e.target === keep || e.target.closest('.close')) keep.close() }
+  keep.onclose = () => keep.classList.remove('in')
+  const png = () => new Promise(r => pic.toBlob(r, 'image/png'))
+  const save = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await png()); a.download = 'mitt-falt.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000) }
+  $('#save').onclick = save
+  $('#share').hidden = !navigator.canShare
+  $('#share').onclick = async () => {
+    const d = { files: [new File([await png()], 'mitt-falt.png', { type: 'image/png' })], title: 'Medvetandefältet', text: location.href.split('#')[0] } // the address rides in the text: with a separate url some apps drop the picture
+    try { if (navigator.canShare?.(d)) await navigator.share(d); else await save() } catch {} // closing the share sheet is not an error
+  }
+  $('#roam').onclick = () => go(at('ditt-falt'))
+  $('#again').onclick = () => go(0)
+
+  // ---- the phone in your hand: lean it, and the view leans with it.
+  // We only listen, and never ask: where a browser wants permission first (iPhone), nothing arrives and nothing happens.
+  if (mobile && !still && window.DeviceOrientationEvent) {
+    let bx = null, by = 0, pt = 0
+    addEventListener('deviceorientation', e => {
+      if (e.beta === null || e.gamma === null) return
+      const B = e.beta * Math.PI / 180, G = e.gamma * Math.PI / 180, o = (screen.orientation?.angle ?? 0) * Math.PI / 180
+      // gravity as the screen sees it: steady even when the phone stands upright
+      const gx = Math.cos(B) * Math.sin(G), gy = Math.sin(B), x = gx * Math.cos(o) - gy * Math.sin(o), y = gy * Math.cos(o) + gx * Math.sin(o)
+      const dt = Math.min(.1, Math.max(0, (e.timeStamp - pt) / 1000)); pt = e.timeStamp
+      if (bx === null) { bx = x; by = y }
+      // however you hold it slowly becomes the resting position
+      const k = 1 - Math.exp(-dt / 5); bx += (x - bx) * k; by += (y - by) * k
+      world.lean(Math.max(-1, Math.min(1, (x - bx) / .3)), Math.max(-1, Math.min(1, (y - by) / .3)))
+    })
+  }
+
   // ---- loop
-  let prev = 0, acc = 0, n = 0, hot = 0
+  let prev = 0, acc = 0, n = 0, hot = 0, seen = false
   const ui = () => {
     const c = CHAPTERS[i], w = world
-    if (c.text2) { const b = c.slit ? w.observing : c.tunnel ? w.returned : w.aw.level > .55; say(c.title, b ? c.text2 : c.text, c.id + (b ? 2 : '')) }
+    if (!i) { const h = Math.min(1, w.st.hold / HOLD); begin.style.setProperty('--h', h.toFixed(3)); if (h >= 1 && w.ptr.down) start() }
+    // the words answer once the step has been given attention, and stay a while after
+    if (c.text2) { const b = c.slit ? w.observing : c.tunnel ? w.returned : (seen = w.aw.level > (seen ? .3 : .6)); say(c.title, b ? c.text2 : c.text, c.id + (b ? 2 : '')) }
     const lonely = !w.ptr.down && !w.auto && (!w.learned || (c.tunnel && !w.peak)) && ((c.form && !c.free && !w.next && w.formT > 1.6 && w.aw.level < .3) || (c.slit && w.chT > 2.6 && w.st.observe < .2 && w.idle < 6.5) || (c.tunnel && w.chT > 2.4 && w.st.near < .1 && w.idle < 5)) && card < 0
     hint.classList.toggle('in', !!lonely)
     if (lonely) { hint.style.left = (50 - w.shift[0] * 100) + '%'; hint.style.top = (c.slit ? 57 : 50 - w.shift[1] * 100) + '%' }
-    sound.level(w.aw.level, w.st.att, Math.max(w.st.observe, w.st.near * 1.4))
+    sound.level(w.aw.level, w.st.att, Math.max(w.st.observe, w.st.near * 1.4), w.st.near, w.st.vel, w.ptr.x)
   }
   const frame = now => {
     requestAnimationFrame(frame)

@@ -61,6 +61,7 @@ export class World {
     this.ray = new THREE.Raycaster(); this.gaze = new THREE.Vector3(); this.on = {}
     this.v1 = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.m1 = new THREE.Matrix4()
     this.dpr = 1; this.queue = Promise.resolve()
+    this.given = {}; this.lx = 0; this.ly = 0 // seconds of attention given to each step; how the phone is leaning
   }
 
   // ---- forms are built one at a time, in the background
@@ -123,6 +124,8 @@ export class World {
     p.x = x; p.y = y; p.down = down; p.seen = true
   }
 
+  lean(x, y) { this.lx = x; this.ly = y } // a phone tilted in the hand: the view leans with it, like a window
+
   resize(w, h, dpr) {
     this.w = w; this.h = h; this.dpr = dpr
     this.r.setPixelRatio(1); const W = Math.round(w * dpr), H = Math.round(h * dpr)
@@ -133,7 +136,7 @@ export class World {
   update(dt) {
     const { st, ptr, c, ch, aw, shared: S, parts } = this, P = parts.u
     this.t += dt; this.chT += dt; S.uTime.value = this.t
-    if (!ptr.down) this.idle += dt
+    if (!ptr.down) this.idle += dt; else this.given[ch.id] = (this.given[ch.id] ?? 0) + dt
     this.fade = damp(this.fade, this.fadeT, 1.1, dt)
     const formy = !!this.cur && !this.next
 
@@ -177,7 +180,7 @@ export class World {
     const breathe = this.still ? 0 : 1
     let dy = y0 - this.camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.camYaw += dy * (1 - Math.exp(-.85 * dt))
     this.par ??= { x: 0, y: 0 }; const pk = ptr.seen && !this.mobile ? 1 : 0
-    this.par.x = damp(this.par.x, ptr.x * .10 * pk, 2, dt); this.par.y = damp(this.par.y, ptr.y * .05 * pk, 2, dt)
+    this.par.x = damp(this.par.x, ptr.x * .10 * pk - this.lx * .11, 2, dt); this.par.y = damp(this.par.y, ptr.y * .05 * pk + this.ly * .05, 2, dt)
     const yaw = this.camYaw + this.par.x + breathe * .05 * Math.sin(this.t * .11), pit = clamp(c.p - this.par.y + breathe * .018 * Math.sin(this.t * .17), .012, 1.3)
     const D = c.d * (1 + breathe * .012 * Math.sin(this.t * .23)) * (1 - .035 * smooth(st.hold / 2.5) * (ch.form ? 1 : 0)) * (1 + .05 * st.deep)
     const tx = this.v1.set(0, c.ty, 0)

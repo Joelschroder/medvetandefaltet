@@ -24,7 +24,19 @@
 <main>
   <section id="intro">
     <h1>Medvetande&shy;fältet</h1>
-    <button id="begin">Börja</button>
+    <div id="gate">
+      <button id="begin"><span>Håll för att börja</span></button>
+      <p id="ears"><svg viewBox="0 0 24 24"><path d="M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15M4.5 14.5h2.2v4.5H5.6a1.1 1.1 0 0 1-1.1-1.1zM19.5 14.5h-2.2v4.5h1.1a1.1 1.1 0 0 0 1.1-1.1z"/></svg>Bäst med hörlurar</p>
+    </div>
+  </section>
+
+  <section id="outro">
+    <p class="name">Medvetande&shy;fältet</p>
+    <p id="gave" aria-live="polite"></p>
+    <div id="after">
+      <button id="mine">Se ditt fält</button>
+      <div><button id="roam">Utforska fritt</button><button id="again">Börja om</button></div>
+    </div>
   </section>
 
   <div id="hint" aria-hidden="true"><i></i><i></i><b>Håll</b></div>
@@ -69,6 +81,14 @@
     <p>De är översatta till svenska för den här resan. Källan finns på varje kort.</p>
     <p class="dim">Jordbilder: NASA</p>
   </template>
+</dialog>
+<dialog id="keep" aria-label="Ditt fält">
+  <button class="close" aria-label="Stäng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  <canvas id="pic" width="1080" height="1350" role="img" aria-label="Ditt fält: tolv öglor av ljus, en för varje steg. Ju längre du stannade, desto längre ögla."></canvas>
+  <div class="side">
+    <p>En ögla för varje steg. Den är längst där du stannade längst.</p>
+    <div class="acts"><button id="share">Dela</button><button id="save">Spara bilden</button></div>
+  </div>
 </dialog>
 <p id="nogl">Den här upplevelsen behöver WebGL 2. Prova en nyare webbläsare.</p>
 <script type="module" src="/src/main.js"></script>
