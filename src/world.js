@@ -1,0 +1,244 @@
+import * as THREE from 'three'
+import { Shader } from './glsl.js'
+import { Post } from './post.js'
+import { Awareness } from './awareness.js'
+import { makeSky, makeSea, Mirror, SEA_Y } from './sea.js'
+import { Particles } from './particles.js'
+import { makeEnv } from './matter.js'
+import { makeSlit } from './slit.js'
+import { BUILD } from './forms/index.js'
+import { CHAPTERS } from './journey.js'
+
+const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt)
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x) }
+const COLS = ['top', 'mid', 'hor', 'deep', 'line', 'a', 'b', 'acc', 'obj', 'key'], NUMS = ['glow', 'swell', 'lines', 'stars', 'expo', 'lift']
+const parse = p => { const o = {}; for (const c of COLS) o[c] = new THREE.Color(p[c]); for (const n of NUMS) o[n] = p[n]; return o }
+
+export class World {
+  constructor(canvas, { base, mobile, still }) {
+    this.base = base; this.mobile = mobile; this.still = still
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance' })
+    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.autoClear = false; r.info.autoReset = false
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(38, 1, .1, 200); this.cam.layers.enable(1)
+    this.post = new Post(r, 4); this.mirror = new Mirror(); this.aw = new Awareness()
+    const v = x => ({ value: x })
+    this.pal = parse(CHAPTERS[0].pal); this.palT = parse(CHAPTERS[0].pal)
+    const p = this.pal
+    this.rips = Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, -99, 0)); this.ripI = 0
+    const s = this.shared = {
+      uTime: v(0), uAware: v(this.aw.tex), uRoot: v(new THREE.Matrix4()), uRootInv: v(new THREE.Matrix4()), uKey: v(new THREE.Vector3(.5, .72, .55).normalize()), uKeyCol: v(p.key),
+      uSwell: v(.1), uRip: v(this.rips), uEdge: v(p.acc), uLevel: v(0), uStars: v(0),
+      sky: { uSkyTop: v(p.top), uSkyMid: v(p.mid), uHorizon: v(p.hor), uSunDir: v(new THREE.Vector3(0, 0, -1)), uGlow: v(1) },
+      lights: { uRimCol: v(p.b), uSeaCol: v(p.obj) }
+    }
+    s.lights.uKey = s.uKey
+    this.N = mobile ? 120000 : 180000
+    this.parts = new Particles(this.N, s)
+    this.sky = makeSky(s); this.sea = makeSea(s); this.slit = makeSlit(s)
+    this.root = new THREE.Group()
+    this.scene.environment = makeEnv(r); this.scene.environmentIntensity = .62
+    this.key = new THREE.DirectionalLight('#fff', 2.6); this.key.position.copy(s.uKey.value)
+    this.rim = new THREE.DirectionalLight('#fff', 1.5); this.rim.position.set(-.8, .15, -.7)
+    this.hemi = new THREE.HemisphereLight('#223', '#fff', .55)
+    this.scene.add(this.sky, this.sea, this.root, this.parts.mesh, this.slit.group, this.key, this.key.target, this.rim, this.rim.target, this.hemi)
+    // the light of attention
+    this.glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new Shader({
+      transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uC: v(p.acc), uA: v(0), uTime: s.uTime },
+      vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'varying vec2 v; uniform vec3 uC; uniform float uA,uTime; void main(){ float r=length(v); float a=pow(max(1.-r,0.),2.6)*.30+exp(-sq((r-.62)*26.))*.05*(.6+.4*sin(uTime*2.)); gl_FragColor=vec4(uC*a*uA,0.); }'
+    }))
+    this.glow.renderOrder = 8; this.scene.add(this.glow)
+
+    this.forms = {}; this.loadTex = async (u, srgb) => { const o = URL.createObjectURL(await (await fetch(base + u)).blob()), t = await new THREE.TextureLoader().loadAsync(o); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t }
+    this.t = 0; this.ch = CHAPTERS[0]; this.i = 0; this.chT = 0
+    this.c = { d: 9, p: .06, y: -.4, ty: -.75, fit: 0 }
+    this.yaw = 0; this.yawV = 0; this.camYaw = -.4
+    this.st = { pres: 0, sea: 1, observe: 0, slit: 0, field: 0, fscale: 1, att: 0, hold: 0, share: .7, stay: .1, solid: 1, tw: 0, ghost: .22, dual: 0, pulse: 0, awk: 0 }
+    this.ptr = { x: 0, y: 0, down: false, seen: false, px: 0, py: 0 }
+    this.idle = 0; this.touched = false; this.fade = 0; this.fadeT = 0; this.shift = [0, .08]
+    this.ray = new THREE.Raycaster(); this.gaze = new THREE.Vector3(); this.on = {}
+    this.v1 = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.m1 = new THREE.Matrix4()
+    this.dpr = 1; this.queue = Promise.resolve()
+  }
+
+  // ---- forms are built one at a time, in the background
+  form(id) {
+    return this.forms[id] ??= (this.queue = this.queue.then(async () => {
+      await new Promise(r => setTimeout(r, 30))
+      let f
+      try { f = await BUILD[id]({ N: this.N, shared: this.shared, loadTex: this.loadTex, renderer: this.r, base: this.base }) }
+      catch (e) { console.error('form', id, e); f = { points: this.parts.blank, solid: null } } // never let one form stop the journey
+      f.id = id; this.forms[id].ready = f
+      if (f.solid) try { await this.r.compileAsync(f.solid, this.cam, this.scene) } catch {} // no stutter at the first glance
+      return f
+    }))
+  }
+  preload() { for (const c of CHAPTERS) { if (c.form) this.form(c.form); c.montage?.forEach(f => this.form(f)) } this.form('dna') }
+
+  setForm(f) {
+    if (this.cur?.solid) this.root.remove(this.cur.solid)
+    this.cur = f
+    this.parts.setForm(f ? f.points : this.parts.blank)
+    if (f?.solid) this.root.add(f.solid)
+    this.yaw = f?.yaw ?? 0; this.yawV = 0
+    const s = this.st
+    s.tw = f?.twinkle ?? 0; s.ghost = f?.amp ?? .22; s.dual = f?.dual ?? 0; s.pulse = f?.pulse ?? 0; s.solid = f?.solidFade ?? 0; s.share = f?.share ?? .74; s.stay = f?.stay ?? .06
+  }
+
+  go(i) {
+    this.i = i; this.ch = CHAPTERS[i]; this.chT = 0; this.idle = 0; this.touched = false
+    this.palT = parse(this.ch.pal)
+    this.want(this.ch.form ?? this.ch.montage?.[0] ?? null)
+    this.mon = this.ch.montage ? { k: 0, t: 0, done: false } : null
+  }
+  want(id) { // let the old form go, then let the new one arrive
+    this.aw.clear(); this.st.hold = 0; this.next = { id, t: 0 }; this.idle = 0; this.touched = false
+    if (id) this.form(id)
+    if (this.cur) this.ripple(0, 0, .7)
+  }
+  choose(id) { // free exploration: every form brings its own light
+    const c = CHAPTERS.find(c => c.form === id && !c.free), f = CHAPTERS[this.i]
+    this.ch = c ? { ...f, pal: c.pal, cam: [c.cam[0], c.cam[1], f.cam[2], c.cam[3]], fit: c.fit, field: c.field, fieldScale: c.fieldScale } : f
+    this.palT = parse(this.ch.pal); this.want(id)
+  }
+  ripple(x, z, a = 1) { this.rips[this.ripI++ % 10].set(x, z, this.t, a) }
+
+  pointer(x, y, down) {
+    const p = this.ptr
+    if (down && !p.down) { this.idle = 0; this.touched = true; p.moved = 0; p.x = x; p.y = y; this.lastRip = -1 }
+    if (down && p.down) { const dx = x - p.x; this.yawV += dx * 2.6; p.moved += Math.abs(dx) }
+    p.x = x; p.y = y; p.down = down; p.seen = true
+  }
+
+  resize(w, h, dpr) {
+    this.w = w; this.h = h; this.dpr = dpr
+    this.r.setPixelRatio(1); const W = Math.round(w * dpr), H = Math.round(h * dpr)
+    this.r.setSize(W, H, false); this.post.setSize(W, H); this.mirror.setSize(Math.round(W * .5), Math.round(H * .5))
+    this.cam.aspect = w / h; this.H = H
+  }
+
+  update(dt) {
+    const { st, ptr, c, ch, aw, shared: S, parts } = this, P = parts.u
+    this.t += dt; this.chT += dt; S.uTime.value = this.t
+    if (!ptr.down) this.idle += dt
+    this.fade = damp(this.fade, this.fadeT, 1.1, dt)
+    const formy = !!this.cur && !this.next
+
+    // ---- swapping forms
+    if (this.next) {
+      const n = this.next; n.t += dt; st.pres = damp(st.pres, 0, 3.6, dt)
+      const wait = this.cur ? (this.mon ? .85 : 1.15) : .5
+      if (n.t > wait && (!n.id || this.forms[n.id]?.ready)) { this.setForm(n.id ? this.forms[n.id].ready : null); this.next = null; this.formT = 0 }
+    } else { st.pres = damp(st.pres, this.cur ? 1 : 0, this.mon ? 2.6 : 1.15, dt); this.formT += dt }
+
+    // ---- who is looking? the visitor, or (when nobody touches) a wandering gaze
+    let looking = ptr.down ? 1 : 0, auto = false
+    const canLook = formy && this.formT > .7
+    if (this.mon) {
+      const m = this.mon; m.t += dt
+      looking = canLook && !m.done && this.formT < 2.1 ? 1 : 0; auto = true
+      if (!m.done && this.formT > 2.0 && !this.next) { m.k++; if (m.k < ch.montage.length) this.want(ch.montage[m.k]); else { m.done = true; this.want(null); this.palT = parse(ch.pal2); this.on.montage?.() } }
+    } else if (!ptr.down && canLook && this.idle > (this.touched ? 16 : ch.free ? 2.2 : this.learned ? 3.2 : 6.5)) { looking = 1; auto = true }
+    if (ch.slit) { if (!ptr.down && this.idle > 6.5) { looking = (this.idle - 6.5) % 9 < 4.5 ? 1 : 0; auto = true } }
+    this.auto = auto && looking
+    st.att = damp(st.att, looking, looking ? 5 : 2.6, dt)
+    st.hold = looking ? st.hold + dt * (this.mon ? 3.2 : auto ? .62 : 1) : Math.max(0, st.hold - dt * 1.6)
+
+    // ---- camera
+    const asp = this.cam.aspect, [d0, p0, y0, ty] = ch.cam, tv = Math.tan(this.cam.fov * Math.PI / 360)
+    const fit = ch.fit ? Math.max(d0, ch.fit / (tv * asp)) : d0 * (asp < 1 ? 1.15 : 1)
+    const k = this.chT < .1 && this.t < .3 ? 1e3 : .95
+    c.k = Math.min(1, (c.k ?? 1) + dt * .5)
+    c.d = damp(c.d, fit, k, dt); c.p = damp(c.p, p0, k, dt); c.ty = damp(c.ty, ty, k, dt)
+    const breathe = this.still ? 0 : 1
+    let dy = y0 - this.camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.camYaw += dy * (1 - Math.exp(-.85 * dt))
+    this.par ??= { x: 0, y: 0 }; const pk = ptr.seen && !this.mobile ? 1 : 0
+    this.par.x = damp(this.par.x, ptr.x * .10 * pk, 2, dt); this.par.y = damp(this.par.y, ptr.y * .05 * pk, 2, dt)
+    const yaw = this.camYaw + this.par.x + breathe * .05 * Math.sin(this.t * .11), pit = clamp(c.p - this.par.y + breathe * .018 * Math.sin(this.t * .17), .012, 1.3)
+    const D = c.d * (1 + breathe * .012 * Math.sin(this.t * .23)) * (1 - .035 * smooth(st.hold / 2.5) * (ch.form ? 1 : 0))
+    const tx = this.v1.set(0, c.ty, 0)
+    this.cam.position.set(Math.sin(yaw) * Math.cos(pit) * D, c.ty + Math.sin(pit) * D, Math.cos(yaw) * Math.cos(pit) * D)
+    this.cam.position.y = Math.max(this.cam.position.y, SEA_Y + .32)
+    this.cam.lookAt(tx)
+    const wide = clamp((asp - 1.05) / .5), sx = -.13 * wide * (ch.sea && !ch.slit ? 0 : 1), sy = .085 * (1 - wide) + .02 * wide
+    this.shift[0] = damp(this.shift[0], sx, 1.4, dt); this.shift[1] = damp(this.shift[1], sy, 1.4, dt)
+    this.cam.setViewOffset(1000 * asp, 1000, this.shift[0] * 1000 * asp, this.shift[1] * 1000, 1000 * asp, 1000)
+    this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld()
+    S.sky.uSunDir.value.set(-Math.sin(yaw), 0, -Math.cos(yaw))
+    this.post.final.uniforms.focus.value.set(.5 - this.shift[0], .5 + this.shift[1])
+    // key light rides along with the camera, always over the right shoulder
+    S.uKey.value.set(.62, .62, .62).applyAxisAngle(this.v2.set(0, 1, 0), yaw + .1).normalize()
+    this.key.position.copy(S.uKey.value); this.rim.position.set(-.85, .2, -.75).applyAxisAngle(this.v2, yaw)
+
+    // ---- object pose
+    const f = this.cur, R = this.root
+    this.yawV *= Math.exp(-dt * 2.2); this.yaw += dt * ((f?.spin ?? 0) + this.yawV)
+    let ry = this.yaw + this.camYaw * 0, rx = f?.tilt ?? 0
+    if (f?.sway) ry += this.camYaw + f.sway * Math.sin(this.t * .16)
+    if (f?.look) { const lx = ptr.down || (ptr.seen && !this.mobile) ? ptr.x * .42 - this.shift[0] : .22 * Math.sin(this.t * .31), ly = ptr.down || (ptr.seen && !this.mobile) ? ptr.y * .32 : .10 * Math.sin(this.t * .43); this.lk ??= { x: 0, y: 0 }; this.lk.x = damp(this.lk.x, lx, 5, dt); this.lk.y = damp(this.lk.y, ly, 5, dt); ry = yaw + this.lk.x; rx = -this.lk.y; this.yaw = 0 }
+    R.rotation.set(rx, ry, 0, f?.look ? 'YXZ' : 'XYZ'); if (f?.tilt && !f.look) { R.rotation.set(0, 0, 0); R.quaternion.setFromAxisAngle(this.v2.set(1, 0, .25).normalize(), rx).multiply(new THREE.Quaternion().setFromAxisAngle(this.v1.set(0, 1, 0), ry)) }
+    R.position.y = .035 * Math.sin(this.t * .55) * breathe
+    R.updateMatrixWorld(); S.uRoot.value.copy(R.matrixWorld); S.uRootInv.value.copy(R.matrixWorld).invert()
+
+    // ---- gaze
+    let nx = ptr.x, ny = ptr.y
+    if (auto && looking) { const w = this.v1.set(.34 * Math.sin(this.t * .9), .30 * Math.sin(this.t * 1.27 + 1), 0).applyQuaternion(this.cam.quaternion); if (ch.slit) w.set(0, SEA_Y + .4, 0); w.project(this.cam); nx = w.x; ny = w.y }
+    this.ray.setFromCamera(this.v2.set(nx, ny, 0), this.cam); const ro = this.ray.ray.origin, rd = this.ray.ray.direction
+    // where the gaze meets the object plane / the sea
+    const nrm = this.cam.getWorldDirection(new THREE.Vector3()), tPlane = -ro.dot(nrm) / rd.dot(nrm), tSea = rd.y < -.01 ? (SEA_Y - ro.y) / rd.y : 1e9
+    const seaFirst = tSea < tPlane || (!f && ch.sea) || ch.slit
+    const hit = this.v1.copy(ro).addScaledVector(rd, Math.min(seaFirst ? tSea : tPlane, 40)); if (this.gaze.lengthSq() === 0 || st.att < .05) this.gaze.copy(hit); else this.gaze.lerp(hit, 1 - Math.exp(-dt * 14))
+    if (ptr.down && seaFirst && !ch.slit && tSea < 30 && this.t - (this.lastRip ?? -1) > .34) { this.lastRip = this.t; this.ripple(hit.x, hit.z, .9) }
+    const rad = .16 + 1.7 * smooth(st.hold / 4.2)
+    if (f) {
+      const inv = S.uRootInv.value, o = this.v1.copy(ro).applyMatrix4(inv), d = this.v2.copy(rd).transformDirection(inv)
+      aw.update(dt, o, d, this.next ? 0 : st.att * (looking ? 1 : 0), this.mon ? 2.2 : rad)
+      f.update?.(this.t, dt, aw.level)
+    }
+    if (aw.settled && !this.wasSettled) { this.on.settled?.(!auto); if (!auto) this.learned = true; this.ripple(0, 0, .8) }
+    this.wasSettled = aw.settled
+    S.uLevel.value = aw.level
+    if (f?.solid) f.solid.visible = aw.level > .004
+
+    // the sea breathes on its own when nothing stands in it
+    if (ch.sea && !ch.slit && this.t > (this.nextRip ?? 1)) { this.nextRip = this.t + 2.2 + Math.random() * 2; const a = this.camYaw + Math.PI + (Math.random() - .5) * 1.5, r = Math.random() * 4.5 - 1; this.ripple(Math.sin(a) * r, Math.cos(a) * r, .55) }
+
+    // ---- states of the field
+    st.sea = damp(st.sea, (ch.sea || (this.mon?.done)) ? 1 : 0, 1.0, dt)
+    st.field = damp(st.field, ch.field ? 1 : .55, 1.2, dt); st.fscale = damp(st.fscale, ch.fieldScale ?? 1.12, 1.2, dt)
+    st.slit = damp(st.slit, ch.slit ? 1 : 0, 1.6, dt); st.observe = damp(st.observe, ch.slit && looking ? 1 : 0, 3.2, dt); this.observing = ch.slit && looking
+    const presNow = st.pres * (1 - st.sea)
+    P.uPresence.value = st.pres; P.uSea.value = st.sea * 1.02; P.uShare.value = st.share; P.uStay.value = st.stay; P.uSolid.value = st.solid; P.uGhost.value = st.ghost; P.uTwinkle.value = st.tw; P.uDual.value = st.dual; P.uPulse.value = st.pulse
+    P.uFieldAmp.value = (st.field * (1 - .45 * presNow * (f?.fieldKeep ? .3 : 1))) * (1 - .82 * st.slit) * (1 - .55 * aw.level * (f?.fieldKeep ? .25 : 1)); P.uFieldScale.value = st.fscale
+    P.uScale.value = this.H / (2 * tv); P.uMax.value = this.H * .12; this.slit.u.uScale.value = P.uScale.value
+    P.uGaze.value.set(this.gaze.x, this.gaze.y, this.gaze.z, st.att)
+    P.uFormAmp.value = f?.solidFade ? .75 : .8
+    P.uPin.value = f?.solidFade ? 1 : .85
+    this.slit.u.uOn.value = st.slit; this.slit.u.uObserve.value = st.observe; this.slit.group.visible = st.slit > .01
+    this.slit.group.position.y = -(1 - smooth(st.slit * 1.05)) * 2
+    this.glow.position.copy(this.gaze); this.glow.quaternion.copy(this.cam.quaternion); this.glow.scale.setScalar(.7 + 1.1 * smooth(st.hold / 3)); this.glow.material.uniforms.uA.value = st.att * (1 - .8 * smooth((aw.level - .6) / .4)) * (seaFirst && !ch.slit ? .5 : 1); this.glow.visible = st.att > .01
+
+    // ---- palette
+    const p = this.pal, q = this.palT, kc = 1 - Math.exp(-dt * (this.mon?.done ? .55 : 1.2))
+    for (const n of COLS) p[n].lerp(q[n], kc); for (const n of NUMS) p[n] += (q[n] - p[n]) * kc
+    S.uSwell.value = p.swell; S.uStars.value = p.stars; S.sky.uGlow.value = p.glow * (1 + .06 * Math.sin(this.t * .5))
+    const su = this.sea.material.uniforms; su.uDeep.value.copy(p.deep); su.uLine.value.copy(p.line); su.uLines.value = p.lines; su.uObjCol.value.copy(p.obj)
+    su.uObj.value.set(0, 0, 0, (.10 + .5 * presNow * (.5 + aw.level)) * (1 - st.sea)); su.uSlit.value = st.slit; su.uObserve.value = st.observe; su.uCam.value.set(this.cam.position.x * .6, this.cam.position.z * .6)
+    P.uFieldA.value.copy(p.a); P.uFieldB.value.copy(p.b); P.uAccent.value.copy(p.acc)
+    this.key.color.copy(p.key); this.rim.color.copy(p.b); this.hemi.groundColor.copy(p.obj); this.hemi.color.copy(p.mid)
+    const fu = this.post.final.uniforms; fu.fade.value = this.fade; fu.expo.value = p.expo; fu.lift.value = p.lift; fu.blur.value = damp(fu.blur.value, ch.slit || ch.id === 'faltet' ? .55 : 1, 1, dt)
+  }
+
+  render() {
+    const { r, scene, cam, sea, sky, post, mirror, glow } = this
+    r.info.reset()
+    mirror.update(cam, sea.material.uniforms.uReflM.value); sea.material.uniforms.uRefl.value = mirror.rt.texture
+    const g = glow.visible; sea.visible = sky.visible = glow.visible = false
+    const um = this.parts.u.uMirror; um.value = 1 // spray resting on the sea barely mirrors itself
+    r.setRenderTarget(mirror.rt); r.setClearColor(0, 0); r.clear(); r.render(scene, mirror.cam); um.value = 0
+    sea.visible = sky.visible = true; glow.visible = g
+    r.setRenderTarget(post.main); r.clear(); r.render(scene, cam)
+    post.render(this.t)
+  }
+}

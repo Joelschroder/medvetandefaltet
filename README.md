@@ -1,1 +1,36 @@
-# medvetandefaltet
+# Medvetandefältet
+
+En interaktiv resa i tolv steg där allt har samma grund: ett levande fält. Formerna finns först som möjligheter, och blir till materia där du riktar din uppmärksamhet.
+
+**Så gör du:** håll fingret mot något. Tryck på pilen för att gå vidare.
+
+## Köra lokalt
+
+```
+npm install
+npm run dev
+```
+
+## Publicera på GitHub Pages
+
+1. Gå till **Settings → Pages** och välj **GitHub Actions** som källa.
+2. Lägg koden på `main`. Sidan byggs och publiceras automatiskt.
+
+GitHub Pages för ett privat repo kräver en betald GitHub-plan. Annars behöver repot vara publikt.
+
+## Hur det är byggt
+
+| Fil | Innehåll |
+| --- | --- |
+| `src/journey.js` | Stegen: texter, färger och kamera. Börja här om du vill ändra något. |
+| `src/awareness.js` | Medvetandevolymen, ett litet 3D-rutnät som minns var någon har tittat. |
+| `src/particles.js` | Samma 120 000 partiklar spelar havet, fältlinjerna, möjligheterna och materien. |
+| `src/matter.js` | Fast materia som bara syns där den är uppmärksammad. |
+| `src/sea.js` | Fältytan, himlen och spegelbilden. |
+| `src/slit.js` | Dubbelspaltsexperimentet, beräknat ur den verkliga vågen. |
+| `src/forms/` | Atom, kristall, lotus, DNA, jorden, öga, människa, galax och väv. |
+| `scripts/bake-figure.mjs` | Skulpterar den mediterande figuren (`npm run bake`). |
+
+Upplösningen anpassas automatiskt så att det flyter på mobilen.
+
+Jordens kartbilder kommer från NASA, via paketen three-globe och globe.gl (MIT). Typsnittet är Ysabeau (OFL).

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Medvetandefältet</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
+<meta name="description" content="En interaktiv resa genom medvetandet som grund för allt. Rör vid fältet och se det ta form.">
+<meta name="theme-color" content="#01030a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Medvetandefältet">
+<meta property="og:title" content="Medvetandefältet">
+<meta property="og:description" content="Rör vid fältet och se det ta form.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://joelschroder.github.io/medvetandefaltet/og.jpg">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="manifest" href="./site.webmanifest">
+</head>
+<body class="start">
+<canvas id="c" aria-label="Levande tredimensionellt fält. Håll fingret mot det för att ge det form."></canvas>
+
+<main>
+  <section id="intro">
+    <h1>Medvetande&shy;fältet</h1>
+    <button id="begin">Börja</button>
+  </section>
+
+  <div id="hint" aria-hidden="true"><i></i><i></i><b>Håll</b></div>
+
+  <div id="foot">
+    <div id="copy" aria-live="polite"><h2 id="title"></h2><p id="text"></p></div>
+    <nav>
+      <button id="back" aria-label="Tillbaka" hidden><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+      <button id="next" aria-label="Vidare">
+        <svg class="r" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30.5"/><circle id="ring" cx="32" cy="32" r="30.5" pathLength="1"/></svg>
+        <svg class="a" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <svg class="o" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4.5v3.4h3.4"/></svg>
+      </button>
+    </nav>
+    <div id="pick" role="group" aria-label="Välj form"></div>
+  </div>
+
+  <div id="tools">
+    <button id="snd" aria-label="Ljud"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg></button>
+    <button id="info" aria-label="Om resan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></svg></button>
+  </div>
+</main>
+
+<dialog id="sheet" aria-labelledby="st">
+  <article>
+    <button class="close" aria-label="Stäng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <h2 id="st">Om resan</h2>
+    <p>Tänk om medvetandet inte uppstår ur materien, utan tvärtom. Den här resan visar hur det skulle kunna se ut.</p>
+    <blockquote>”Jag betraktar medvetandet som grundläggande. Jag betraktar materien som härledd ur medvetandet.”<cite>Max Planck, The Observer, 1931</cite></blockquote>
+    <h3>Det vi vet</h3>
+    <p>Små partiklar uppträder som vågor tills de mäts. Då syns de på en bestämd plats. Mönstret på skärmen i Blicken är beräknat ur just den vågen, och molnet i Atomen följer en av väteatomens vågfunktioner.</p>
+    <p>Nätet av galaxer och nätet av nervceller visar <a href="https://doi.org/10.3389/fphy.2020.525731" target="_blank" rel="noopener">mätbara likheter i struktur</a>, trots den enorma skillnaden i storlek.</p>
+    <h3>Det vi tror</h3>
+    <p>I fysiken räcker det med en detektor för att vågen ska försvinna. Ingen behöver vara medveten om den. Att medvetandet är det som ger världen form är en filosofisk hållning, inte ett bevisat faktum. Det är den hållningen du nyss har rest genom.</p>
+    <p class="src"><a href="https://en.wikiquote.org/wiki/Max_Planck" target="_blank" rel="noopener">Plancks citat</a> <a href="https://plus.maths.org/it-bit" target="_blank" rel="noopener">Om observatören i kvantfysiken</a></p>
+    <p class="src">Jordbilder: NASA</p>
+  </article>
+</dialog>
+<p id="nogl">Den här upplevelsen behöver WebGL 2. Prova en nyare webbläsare.</p>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
