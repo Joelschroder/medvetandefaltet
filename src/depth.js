@@ -1,5 +1,6 @@
 // The deeper level. Cards per step: k = kind, h = heading, q = quote (translated), by = who, t = text, s = sources, f = form to show meanwhile.
-// Every figure and quote below was checked against the linked source. Experiences are told as experiences, never as proof.
+// Figures and quotes were checked against search extracts of the linked sources, not the full pages. Quotes are our own translations.
+// Experiences are told as experiences, never as proof.
 export const KIND = {
   tanke: ['Tanken', '#f3f1ec'],
   rost: ['Röst', '#ffd3a1'],
