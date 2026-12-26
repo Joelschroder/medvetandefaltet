@@ -6,6 +6,7 @@ import { makeSky, makeSea, Mirror, SEA_Y } from './sea.js'
 import { Particles } from './particles.js'
 import { makeEnv } from './matter.js'
 import { makeSlit } from './slit.js'
+import { makeLight } from './light.js'
 import { BUILD } from './forms/index.js'
 import { CHAPTERS } from './journey.js'
 
@@ -35,13 +36,13 @@ export class World {
     s.lights.uKey = s.uKey
     this.N = mobile ? 120000 : 180000
     this.parts = new Particles(this.N, s)
-    this.sky = makeSky(s); this.sea = makeSea(s); this.slit = makeSlit(s)
+    this.sky = makeSky(s); this.sea = makeSea(s); this.slit = makeSlit(s); this.light = makeLight(s)
     this.root = new THREE.Group()
     this.scene.environment = makeEnv(r); this.scene.environmentIntensity = .62
     this.key = new THREE.DirectionalLight('#fff', 2.6); this.key.position.copy(s.uKey.value)
     this.rim = new THREE.DirectionalLight('#fff', 1.5); this.rim.position.set(-.8, .15, -.7)
     this.hemi = new THREE.HemisphereLight('#223', '#fff', .55)
-    this.scene.add(this.sky, this.sea, this.root, this.parts.mesh, this.slit.group, this.key, this.key.target, this.rim, this.rim.target, this.hemi)
+    this.scene.add(this.sky, this.sea, this.root, this.parts.mesh, this.slit.group, this.light.mesh, this.key, this.key.target, this.rim, this.rim.target, this.hemi)
     // the light of attention
     this.glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new Shader({
       transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uC: v(p.acc), uA: v(0), uTime: s.uTime },
@@ -54,7 +55,7 @@ export class World {
     this.t = 0; this.ch = CHAPTERS[0]; this.i = 0; this.chT = 0
     this.c = { d: 9, p: .06, y: -.4, ty: -.75, fit: 0 }
     this.yaw = 0; this.yawV = 0; this.camYaw = -.4
-    this.st = { pres: 0, sea: 1, observe: 0, slit: 0, field: 0, fscale: 1, att: 0, hold: 0, share: .7, stay: .1, solid: 1, tw: 0, ghost: .22, dual: 0, pulse: 0, awk: 0 }
+    this.st = { pres: 0, sea: 1, observe: 0, slit: 0, field: 0, fscale: 1, att: 0, hold: 0, share: .7, stay: .1, solid: 1, tw: 0, ghost: .22, dual: 0, pulse: 0, awk: 0, tunnel: 0, near: 0, vel: 0, travel: 0, deep: 0 }
     this.ptr = { x: 0, y: 0, down: false, seen: false, px: 0, py: 0 }
     this.idle = 0; this.touched = false; this.fade = 0; this.fadeT = 0; this.shift = [0, .08]
     this.ray = new THREE.Raycaster(); this.gaze = new THREE.Vector3(); this.on = {}
@@ -88,12 +89,13 @@ export class World {
 
   go(i) {
     this.i = i; this.ch = CHAPTERS[i]; this.chT = 0; this.idle = 0; this.touched = false
+    this.deep = false; this.peak = 0; this.returned = false
     this.palT = parse(this.ch.pal)
     this.want(this.ch.form ?? this.ch.montage?.[0] ?? null)
     this.mon = this.ch.montage ? { k: 0, t: 0, done: false } : null
   }
   want(id) { // let the old form go, then let the new one arrive
-    this.aw.clear(); this.st.hold = 0; this.next = { id, t: 0 }; this.idle = 0; this.touched = false
+    this.wanted = id; this.aw.clear(); this.st.hold = 0; this.next = { id, t: 0 }; this.idle = 0; this.touched = false
     if (id) this.form(id)
     if (this.cur) this.ripple(0, 0, .7)
   }
@@ -101,6 +103,16 @@ export class World {
     const c = CHAPTERS.find(c => c.form === id && !c.free), f = CHAPTERS[this.i]
     this.ch = c ? { ...f, pal: c.pal, cam: [c.cam[0], c.cam[1], f.cam[2], c.cam[3]], fit: c.fit, field: c.field, fieldScale: c.fieldScale } : f
     this.palT = parse(this.ch.pal); this.want(id)
+  }
+  // the deeper level: step back, let the words in, and let each card colour the light
+  deepen(on, card, tint) {
+    this.deep = on
+    if (this.mon) return
+    const id = (on && card?.f) || this.ch.form || null
+    if (id !== this.wanted) this.want(id)
+    const p = this.palT = parse(this.ch.pal)
+    if (on && tint && !this.ch.tunnel) { const c = new THREE.Color(tint); p.hor.lerp(c, .34); p.a.lerp(c, .12); p.line.lerp(c, .22) }
+    if (on) p.glow *= .55
   }
   ripple(x, z, a = 1) { this.rips[this.ripI++ % 10].set(x, z, this.t, a) }
 
@@ -139,11 +151,22 @@ export class World {
       const m = this.mon; m.t += dt
       looking = canLook && !m.done && this.formT < 2.1 ? 1 : 0; auto = true
       if (!m.done && this.formT > 2.0 && !this.next) { m.k++; if (m.k < ch.montage.length) this.want(ch.montage[m.k]); else { m.done = true; this.want(null); this.palT = parse(ch.pal2); this.on.montage?.() } }
-    } else if (!ptr.down && canLook && this.idle > (this.touched ? 16 : ch.free ? 2.2 : this.learned ? 3.2 : 6.5)) { looking = 1; auto = true }
+    } else if (!ptr.down && canLook && this.idle > (this.touched ? 16 : ch.free ? 2.2 : this.deep ? 1.2 : this.learned ? 3.2 : 6.5)) { looking = 1; auto = true }
     if (ch.slit) { if (!ptr.down && this.idle > 6.5) { looking = (this.idle - 6.5) % 9 < 4.5 ? 1 : 0; auto = true } }
+    if (ch.tunnel) { if (!ptr.down && this.idle > 5) { looking = (this.idle - 5) % 15 < 9 ? 1 : 0; auto = true } }
     this.auto = auto && looking
     st.att = damp(st.att, looking, looking ? 5 : 2.6, dt)
     st.hold = looking ? st.hold + dt * (this.mon ? 3.2 : auto ? .62 : 1) : Math.max(0, st.hold - dt * 1.6)
+
+    // ---- the passage: towards the light while you hold, drawn back when you let go
+    st.tunnel = damp(st.tunnel, ch.tunnel ? 1 : 0, 1.3, dt)
+    st.vel = damp(st.vel, ch.tunnel && looking ? .155 : st.near > 0 ? -.34 : 0, looking ? 1.4 : 2.4, dt)
+    st.near = clamp(st.near + st.vel * dt); st.travel += dt * (.55 + 34 * st.vel * (st.near > 0 && st.near < 1 ? 1 : .15))
+    if (ch.tunnel) {
+      if (looking) { if (this.returned && st.near < .1) { this.returned = false; this.peak = 0 } this.peak = Math.max(this.peak, st.near); if (st.near > .93 && !this.arrived) { this.arrived = true; this.on.settled?.(!auto); if (!auto) this.learned = true } }
+      else { this.arrived = false; if (this.peak > .5 && st.near < this.peak - .12) this.returned = true }
+    }
+    st.deep = damp(st.deep, this.deep ? 1 : 0, 1.7, dt)
 
     // ---- camera
     const asp = this.cam.aspect, [d0, p0, y0, ty] = ch.cam, tv = Math.tan(this.cam.fov * Math.PI / 360)
@@ -156,12 +179,12 @@ export class World {
     this.par ??= { x: 0, y: 0 }; const pk = ptr.seen && !this.mobile ? 1 : 0
     this.par.x = damp(this.par.x, ptr.x * .10 * pk, 2, dt); this.par.y = damp(this.par.y, ptr.y * .05 * pk, 2, dt)
     const yaw = this.camYaw + this.par.x + breathe * .05 * Math.sin(this.t * .11), pit = clamp(c.p - this.par.y + breathe * .018 * Math.sin(this.t * .17), .012, 1.3)
-    const D = c.d * (1 + breathe * .012 * Math.sin(this.t * .23)) * (1 - .035 * smooth(st.hold / 2.5) * (ch.form ? 1 : 0))
+    const D = c.d * (1 + breathe * .012 * Math.sin(this.t * .23)) * (1 - .035 * smooth(st.hold / 2.5) * (ch.form ? 1 : 0)) * (1 + .05 * st.deep)
     const tx = this.v1.set(0, c.ty, 0)
     this.cam.position.set(Math.sin(yaw) * Math.cos(pit) * D, c.ty + Math.sin(pit) * D, Math.cos(yaw) * Math.cos(pit) * D)
     this.cam.position.y = Math.max(this.cam.position.y, SEA_Y + .32)
     this.cam.lookAt(tx)
-    const wide = clamp((asp - 1.05) / .5), sx = -.13 * wide * (ch.sea && !ch.slit ? 0 : 1), sy = .085 * (1 - wide) + .02 * wide
+    const wide = clamp((asp - 1.05) / .5), dp = st.deep, sx = -wide * ((ch.sea && !ch.slit ? 0 : .13) * (1 - dp) + .17 * dp), sy = (.085 + .115 * dp) * (1 - wide) + .02 * wide * (1 - dp)
     this.shift[0] = damp(this.shift[0], sx, 1.4, dt); this.shift[1] = damp(this.shift[1], sy, 1.4, dt)
     this.cam.setViewOffset(1000 * asp, 1000, this.shift[0] * 1000 * asp, this.shift[1] * 1000, 1000 * asp, 1000)
     this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld()
@@ -211,13 +234,15 @@ export class World {
     const presNow = st.pres * (1 - st.sea)
     P.uPresence.value = st.pres; P.uSea.value = st.sea * 1.02; P.uShare.value = st.share; P.uStay.value = st.stay; P.uSolid.value = st.solid; P.uGhost.value = st.ghost; P.uTwinkle.value = st.tw; P.uDual.value = st.dual; P.uPulse.value = st.pulse
     P.uFieldAmp.value = (st.field * (1 - .45 * presNow * (f?.fieldKeep ? .3 : 1))) * (1 - .82 * st.slit) * (1 - .55 * aw.level * (f?.fieldKeep ? .25 : 1)); P.uFieldScale.value = st.fscale
+    P.uTunnel.value = st.tunnel; P.uTravel.value = st.travel; P.uNear.value = st.near
+    const L = this.light.u; L.uOn.value = smooth((st.tunnel - .35) / .65); L.uNear.value = st.near; L.uC.value.set(-this.shift[0] * 2, this.shift[1] * 2); L.uAsp.value = asp; this.light.mesh.visible = st.tunnel > .02
     P.uScale.value = this.H / (2 * tv); P.uMax.value = this.H * .12; this.slit.u.uScale.value = P.uScale.value
     P.uGaze.value.set(this.gaze.x, this.gaze.y, this.gaze.z, st.att)
     P.uFormAmp.value = f?.solidFade ? .75 : .8
     P.uPin.value = f?.solidFade ? 1 : .85
     this.slit.u.uOn.value = st.slit; this.slit.u.uObserve.value = st.observe; this.slit.group.visible = st.slit > .01
     this.slit.group.position.y = -(1 - smooth(st.slit * 1.05)) * 2
-    this.glow.position.copy(this.gaze); this.glow.quaternion.copy(this.cam.quaternion); this.glow.scale.setScalar(.7 + 1.1 * smooth(st.hold / 3)); this.glow.material.uniforms.uA.value = st.att * (1 - .8 * smooth((aw.level - .6) / .4)) * (seaFirst && !ch.slit ? .5 : 1); this.glow.visible = st.att > .01
+    this.glow.position.copy(this.gaze); this.glow.quaternion.copy(this.cam.quaternion); this.glow.scale.setScalar(.7 + 1.1 * smooth(st.hold / 3)); this.glow.material.uniforms.uA.value = st.att * (1 - .8 * smooth((aw.level - .6) / .4)) * (seaFirst && !ch.slit ? .5 : 1) * (1 - st.tunnel); this.glow.visible = st.att > .01
 
     // ---- palette
     const p = this.pal, q = this.palT, kc = 1 - Math.exp(-dt * (this.mon?.done ? .55 : 1.2))
@@ -234,10 +259,11 @@ export class World {
     const { r, scene, cam, sea, sky, post, mirror, glow } = this
     r.info.reset()
     mirror.update(cam, sea.material.uniforms.uReflM.value); sea.material.uniforms.uRefl.value = mirror.rt.texture
-    const g = glow.visible; sea.visible = sky.visible = glow.visible = false
+    const g = glow.visible, water = this.st.tunnel < .985; sea.visible = sky.visible = glow.visible = false
     const um = this.parts.u.uMirror; um.value = 1 // spray resting on the sea barely mirrors itself
-    r.setRenderTarget(mirror.rt); r.setClearColor(0, 0); r.clear(); r.render(scene, mirror.cam); um.value = 0
-    sea.visible = sky.visible = true; glow.visible = g
+    const lv = this.light.mesh.visible; this.light.mesh.visible = false
+    r.setClearColor(0, 0); if (water) { r.setRenderTarget(mirror.rt); r.clear(); r.render(scene, mirror.cam) } um.value = 0; this.light.mesh.visible = lv
+    sea.visible = water; sky.visible = true; glow.visible = g
     r.setRenderTarget(post.main); r.clear(); r.render(scene, cam)
     post.render(this.t)
   }

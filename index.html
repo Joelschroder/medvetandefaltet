@@ -30,11 +30,16 @@
   <div id="hint" aria-hidden="true"><i></i><i></i><b>Håll</b></div>
 
   <div id="foot">
-    <div id="copy" aria-live="polite"><h2 id="title"></h2><p id="text"></p></div>
+    <div id="cards" tabindex="-1" role="group" aria-label="Fördjupning"></div>
+    <div id="copy" aria-live="polite">
+      <h2 id="title"></h2><p id="text"></p>
+      <button id="deep">Gå djupare<svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg></button>
+    </div>
+    <div id="where"><button id="up"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg><span></span></button><div id="bars" aria-hidden="true"></div></div>
     <nav>
       <button id="back" aria-label="Tillbaka" hidden><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
       <button id="next" aria-label="Vidare">
-        <svg class="r" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30.5"/><circle id="ring" cx="32" cy="32" r="30.5" pathLength="1"/></svg>
+        <svg class="r" viewBox="0 0 64 64"><mask id="parts" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><circle id="seg" cx="32" cy="32" r="30.5" pathLength="12"/></mask><g mask="url(#parts)"><circle cx="32" cy="32" r="30.5"/><circle id="ring" cx="32" cy="32" r="30.5" pathLength="12"/></g></svg>
         <svg class="a" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         <svg class="o" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4.5v3.4h3.4"/></svg>
       </button>
@@ -44,24 +49,26 @@
 
   <div id="tools">
     <button id="snd" aria-label="Ljud"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg></button>
-    <button id="info" aria-label="Om resan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></svg></button>
+    <button id="map" aria-label="Översikt"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
   </div>
 </main>
 
-<dialog id="sheet" aria-labelledby="st">
-  <article>
-    <button class="close" aria-label="Stäng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-    <h2 id="st">Om resan</h2>
-    <p>Tänk om medvetandet inte uppstår ur materien, utan tvärtom. Den här resan visar hur det skulle kunna se ut.</p>
-    <blockquote>”Jag betraktar medvetandet som grundläggande. Jag betraktar materien som härledd ur medvetandet.”<cite>Max Planck, The Observer, 1931</cite></blockquote>
+<dialog id="sheet" aria-label="Översikt">
+  <button class="close" aria-label="Stäng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  <div id="tabs" role="tablist"></div>
+  <div id="list" role="tabpanel" tabindex="-1" autofocus></div>
+  <template id="about">
+    <p>Tänk om medvetandet inte uppstår ur materien, utan tvärtom. Den här resan visar hur det skulle kunna se ut. Den låter också dem som inte håller med komma till tals.</p>
     <h3>Det vi vet</h3>
     <p>Små partiklar uppträder som vågor tills de mäts. Då syns de på en bestämd plats. Mönstret på skärmen i Blicken är beräknat ur just den vågen, och molnet i Atomen följer en av väteatomens vågfunktioner.</p>
-    <p>Nätet av galaxer och nätet av nervceller visar <a href="https://doi.org/10.3389/fphy.2020.525731" target="_blank" rel="noopener">mätbara likheter i struktur</a>, trots den enorma skillnaden i storlek.</p>
     <h3>Det vi tror</h3>
-    <p>I fysiken räcker det med en detektor för att vågen ska försvinna. Ingen behöver vara medveten om den. Att medvetandet är det som ger världen form är en filosofisk hållning, inte ett bevisat faktum. Det är den hållningen du nyss har rest genom.</p>
-    <p class="src"><a href="https://en.wikiquote.org/wiki/Max_Planck" target="_blank" rel="noopener">Plancks citat</a> <a href="https://plus.maths.org/it-bit" target="_blank" rel="noopener">Om observatören i kvantfysiken</a></p>
-    <p class="src">Jordbilder: NASA</p>
-  </article>
+    <p>Att medvetandet är det som ger världen form är en filosofisk hållning, inte ett bevisat faktum. I fysiken räcker det med en detektor för att vågen ska försvinna.</p>
+    <h3>Upplevelserna</h3>
+    <p>De är återgivna så som människor har berättat om dem. Att någon upplevt något är sant på sitt sätt, men det bevisar inte vad det beror på. Därför har varje steg också ett kort med kritik.</p>
+    <h3>Citaten</h3>
+    <p>De är översatta till svenska för den här resan. Källan finns på varje kort.</p>
+    <p class="dim">Jordbilder: NASA</p>
+  </template>
 </dialog>
 <p id="nogl">Den här upplevelsen behöver WebGL 2. Prova en nyare webbläsare.</p>
 <script type="module" src="/src/main.js"></script>

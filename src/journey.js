@@ -35,12 +35,23 @@ export const CHAPTERS = [
   { id: 'vaven', title: 'Väven', text: 'Universum.', text2: 'En hjärna.', form: 'web', cam: [5.0, .06, .4, 0], fit: 1.5,
     pal: P({ mid: '#0b0a26', hor: '#8f7cf0', glow: .5, a: '#4f4fe0', b: '#ffc9a0', line: '#9a90ff', obj: '#8a7cff', stars: .5 }) },
 
+  { id: 'gransen', title: 'Gränsen', text: 'Några har sett ljuset.', text2: 'Och kommit tillbaka.', tunnel: 1, cam: [5.2, .10, .3, 0], field: 1, fieldScale: 1,
+    pal: P({ top: '#010106', mid: '#02030b', hor: '#1a1c3a', glow: .1, deep: '#010106', a: '#4a5fd8', b: '#ffd9ae', line: '#0a0d20', obj: '#1a1c3a', acc: '#ffdcae', lines: 0, swell: .04 }) },
+
   { id: 'aterkomsten', title: 'Återkomsten', text: 'Allt återvänder. Inget försvinner.', montage: ['atom', 'crystal', 'lotus', 'earth', 'eye', 'figure'], cam: [5.6, .10, .3, -.05], fit: 1.5,
     pal: P({ mid: '#120e24', hor: '#ffb08a', glow: .9, a: '#7f63d8', b: '#ffd9b8', line: '#ffc6a8', obj: '#ff9f86' }),
     pal2: P({ top: '#22356e', mid: '#a8687f', hor: '#ffc07e', glow: 5.5, deep: '#2a2038', a: '#ff9f8a', b: '#fff0d8', line: '#ffe6cf', obj: '#ffb58c', swell: .16, lines: 1.3, expo: 1.0 }) },
 
   { id: 'ditt-falt', title: 'Vad vill du se?', free: 1, form: 'galaxy', cam: [5.3, .16, .3, 0], fit: 1.55,
     pal: P({ hor: '#8b93f0', glow: .7, a: '#4a5ce0', b: '#ffd9b5', line: '#9fb0ff', obj: '#8f92ff', stars: .7 }) }
+]
+
+// The journey in four parts.
+export const PARTS = [
+  ['Ursprunget', ['faltet', 'mojligheten', 'blicken']],
+  ['Formen', ['atomen', 'materien', 'livet', 'varlden']],
+  ['Den som ser', ['betraktaren', 'du']],
+  ['Helheten', ['vaven', 'gransen', 'aterkomsten']]
 ]
 
 export const FREE = [

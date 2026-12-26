@@ -1,5 +1,5 @@
 // A small generative instrument. Everything is synthesised; there are no audio files.
-const ROOT = [55, 55, 58.27, 49, 55, 61.74, 65.41, 58.27, 49, 55, 61.74, 65.41, 55]
+const ROOT = [55, 55, 58.27, 49, 55, 61.74, 65.41, 58.27, 49, 55, 61.74, 49, 65.41, 55]
 const SCALE = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2, 3, 10 / 3, 4]
 
 export class Sound {
@@ -41,6 +41,7 @@ export class Sound {
     for (const [k, a, r] of [[1, 1, 3.4], [2.76, .28, 1.4], [5.4, .1, .7]]) { const o = x.createOscillator(), e = x.createGain(); o.frequency.value = this.root * m * k; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g * a, t + .012); e.gain.exponentialRampToValueAtTime(1e-4, t + r); o.connect(e); e.connect(this.rev); o.start(t); o.stop(t + r + .1) }
   }
   tap() { this.bell(SCALE[Math.random() * 6 | 0] * 8, .03) }
+  card(j) { this.bell(SCALE[(j * 2) % 7] * 4, .022) }
   bloom() { [0, 2, 3, 5, 7].forEach((s, i) => this.bell(SCALE[s] * 4, .05 - i * .006, i * .11)) }
   level(l, att, ob) {
     if (!this.ctx) return

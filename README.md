@@ -2,7 +2,11 @@
 
 En interaktiv resa i tolv steg där allt har samma grund: ett levande fält. Formerna finns först som möjligheter, och blir till materia där du riktar din uppmärksamhet.
 
-**Så gör du:** håll fingret mot något. Tryck på pilen för att gå vidare.
+**Så gör du:** håll fingret mot något. Tryck på pilen för att gå vidare. Tryck på **Gå djupare** för att läsa mer om det du ser.
+
+Varje steg har en djupare nivå med kort att svepa mellan: tanken bakom, röster, forskning, upplevelser och kritik. Under listan uppe till höger finns alla steg och alla kort samlade.
+
+Länkar går att dela, till exempel `#gransen` eller `#gransen/3` för ett visst kort.
 
 ## Köra lokalt
 
@@ -23,6 +27,8 @@ GitHub Pages för ett privat repo kräver en betald GitHub-plan. Annars behöver
 | Fil | Innehåll |
 | --- | --- |
 | `src/journey.js` | Stegen: texter, färger och kamera. Börja här om du vill ändra något. |
+| `src/depth.js` | Korten i den djupare nivån, med källor. Lägg till eller ändra kort här. |
+| `src/light.js` | Ljuset i slutet av tunneln i steget Gränsen. |
 | `src/awareness.js` | Medvetandevolymen, ett litet 3D-rutnät som minns var någon har tittat. |
 | `src/particles.js` | Samma 120 000 partiklar spelar havet, fältlinjerna, möjligheterna och materien. |
 | `src/matter.js` | Fast materia som bara syns där den är uppmärksammad. |

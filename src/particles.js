@@ -19,7 +19,8 @@ export class Particles {
       uPresence: { value: 0 }, uShare: { value: .6 }, uStay: { value: .12 }, uSea: { value: 1 }, uSolid: { value: 1 }, uGhost: { value: .22 },
       uFieldA: { value: new THREE.Color() }, uFieldB: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() },
       uFieldAmp: { value: 1 }, uScale: { value: 1 }, uDual: { value: 0 }, uTwinkle: { value: 0 }, uFieldScale: { value: 1 }, uMax: { value: 64 },
-      uGaze: { value: new THREE.Vector4(0, 0, 0, 0) }, uPulse: { value: 0 }, uFormAmp: { value: 1 }, uPin: { value: 1 }, uMirror: { value: 0 }
+      uGaze: { value: new THREE.Vector4(0, 0, 0, 0) }, uPulse: { value: 0 }, uFormAmp: { value: 1 }, uPin: { value: 1 }, uMirror: { value: 0 },
+      uTunnel: { value: 0 }, uTravel: { value: 0 }, uNear: { value: 0 }
     }
     const m = new Shader({
       uniforms: this.u, transparent: true, depthWrite: false,
@@ -29,7 +30,7 @@ export class Particles {
         precision highp sampler3D;
         attribute vec4 aSeed; attribute vec3 aNrm; attribute vec4 aCol; attribute vec3 aPos2;
         uniform sampler3D uAware; uniform mat4 uRoot; uniform vec3 uKey,uKeyCol,uFieldA,uFieldB,uAccent; uniform vec4 uGaze;
-        uniform float uTime,uPresence,uShare,uStay,uSea,uSolid,uGhost,uFieldAmp,uScale,uDual,uTwinkle,uFieldScale,uMax,uPulse,uFormAmp,uPin,uMirror;
+        uniform float uTime,uPresence,uShare,uStay,uSea,uSolid,uGhost,uFieldAmp,uScale,uDual,uTwinkle,uFieldScale,uMax,uPulse,uFormAmp,uPin,uMirror,uTunnel,uTravel,uNear;
         varying vec4 vC; varying float vHard;
         const float TAU=6.2831853, LEN=110.;
         vec3 wob(vec3 p,float t){ return vec3(
@@ -76,7 +77,24 @@ export class Particles {
             float tw=pow(.5+.5*sin(uTime*(.5+aSeed.z*1.5)+aSeed.w*60.),10.);
             fc=mix(fc,mix(uFieldA,uFieldB,aSeed.y)+uAccent*length(g2)*.6,sea); fb=mix(fb,(.12+2.2*tw+length(g2)*2.2)*(lift>.02?.5:1.),sea);
           }
-          vec4 mv=viewMatrix*wp; gl_Position=projectionMatrix*mv;
+          vec4 mv=viewMatrix*wp;
+          // ---- the passage: the same threads, wrapped around the one who looks
+          float tn=smoothstep(aSeed.w*.5,aSeed.w*.5+.5,uTunnel); tn=tn*tn*(3.-2.*tn);
+          if(tn>0.){
+            float bok0=step(.9945,aSeed.y);
+            float tl=mix(2.,11.,h4), tz=mod(h.z*46.+k*tl-uTravel*(.75+.5*h.y),46.);
+            float ta=h.x*TAU+tz*.09+uTime*.035+.35*sin(tz*.17+h.y*6.+uTime*.1)+(aSeed.x-.5)*.010;
+            float ring=pow(.5+.5*cos(tz*1.05+h4*.9+uTravel*.95),5.);
+            float tr=(1.+.42*h.y*h.y*h.y)*(1.+.09*sin(ta*3.+tz*.33-uTime*.3)+.04*sin(ta*7.-tz*.21)-.05*ring);
+            tr+=(pow(aSeed.y,12.)-.07)*.4-bok0*.45*aSeed.z;
+            float arc=sin(clamp(tz/46.,0.,1.)*3.14159);
+            vec3 tp=vec3(cos(ta)*tr,sin(ta)*tr,-tz-.25); tp.xy+=vec2(sin(tz*.12+uTime*.22),cos(tz*.10+uTime*.17))*arc*(1.-.6*uNear);
+            mv.xyz=mix(mv.xyz,tp,tn);
+            float far=smoothstep(6.,44.,tz);
+            fc=mix(fc,mix(mix(uFieldA,uFieldB,.15+.6*h4*h4),uFieldB*1.15,clamp(far*.8+uNear*.45,0.,1.)),tn);
+            fb=mix(fb,smoothstep(0.,.3,k)*smoothstep(1.,.75,k)*(.26+1.9*pow(h.y,5.)+.5*pow(aSeed.z,6.)+1.5*ring)*(1.+1.2*far+1.1*uNear)*(1.-.8*bok0)*smoothstep(46.,40.,tz)*(1.-.75*pow(far,3.)),tn);
+          }
+          gl_Position=projectionMatrix*mv;
           float dist=-mv.z;
           // ---- light
           vec3 N=normalize(mat3(uRoot)*aNrm+1e-5), V=normalize(cameraPosition-wp.xyz);
@@ -99,6 +117,7 @@ export class Particles {
           float size=mix(mix(.0105,.0095,pres),.0088*uPin,w)*(.6+.8*aSeed.z);
           float bok=step(.9945,aSeed.y)*(1.-w); 
           size=mix(size,.07+.06*aSeed.x,bok); c*=1.-.93*bok;
+          size*=1.-.45*tn*(1.-bok);
           float px=size*uScale/max(dist,.05);
           float a=1.; if(px<1.6){ a=px/1.6; a*=a; px=1.6; }
           a*=smoothstep(.15,1.1,dist)*(1.-gone)*(1.-.8*sea*uMirror);
