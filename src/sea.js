@@ -25,7 +25,8 @@ export function makeSky(shared) {
   return m
 }
 
-export function makeSea(shared) {
+// like: another sea to share uniforms with. more: { uniforms, head, lift, wave, end } adds to the shaders of a sea that has something of its own in it.
+export function makeSea(shared, like, more = {}) {
   // polar grid, dense near the centre
   const R = 130, S = 160, pos = [], idx = []
   for (let r = 0; r <= R; r++) {
@@ -38,7 +39,7 @@ export function makeSea(shared) {
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx)
-  const u = {
+  const u = like ? { ...like.material.uniforms, ...more.uniforms } : {
     ...shared.sky, uTime: shared.uTime, uSwell: shared.uSwell, uRip: shared.uRip,
     uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() },
     uDeep: { value: new THREE.Color() }, uLine: { value: new THREE.Color() }, uLines: { value: 1 },
@@ -46,13 +47,14 @@ export function makeSea(shared) {
     uSlit: { value: 0 }, uObserve: { value: 0 }, uCam: { value: new THREE.Vector2() }
   }
   const m = new THREE.Mesh(g, new Shader({
-    uniforms: u,
-    vertexShader: SEA + /* glsl */`uniform float uTime; uniform vec2 uCam; uniform mat4 uReflM; varying vec3 vW; varying vec4 vR;
+    uniforms: u, transparent: !!more.clear, depthWrite: !more.clear,
+    vertexShader: NOISE + SEA + /* glsl */`uniform float uTime; ${more.head ?? ''} uniform vec2 uCam; uniform mat4 uReflM; varying vec3 vW; varying vec4 vR;
       void main(){ vec4 w=modelMatrix*vec4(position,1.); w.xz+=uCam; vec2 g,g2; vR=uReflM*w; float l=length(w.xz-cameraPosition.xz);
-        w.y+=(swell(w.xz,uTime,g))*exp(-l*.02); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+        w.y+=(swell(w.xz,uTime,g))*exp(-l*.02); ${more.lift ?? ''} vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: NOISE + SKY + SEA + /* glsl */`
       uniform sampler2D uRefl; uniform vec3 uDeep,uLine,uObjCol; uniform vec4 uObj; uniform float uLines,uFog,uSlit,uObserve;
       varying vec3 vW; varying vec4 vR;
+      ${more.head ?? ''}
       float isoline(float h,float k,float w){ float x=h*k; float f=fwidth(x)+1e-5; float d=abs(fract(x-.5)-.5)/f; return (1.-smoothstep(w*.5,w*.5+1.1,d))*smoothstep(1.1,.28,f); }
       // two-slit interference on the surface. slits at z=0, source at z=-3
       vec3 slitWave(vec2 p){
@@ -68,6 +70,7 @@ export function makeSea(shared) {
       void main(){
         vec2 p=vW.xz; vec3 V=cameraPosition-vW; float dist=length(V); V/=dist;
         vec2 g,gr; float h=swell(p,uTime,g); float hr=ripples(p,uTime,gr);
+        ${more.wave ?? ''}
         // fine surface texture
         float lod=1./(1.+dist*.16);
         vec2 e=vec2(.03,0.); vec2 q=p*1.7+vec2(uTime*.10,uTime*.07);
@@ -111,6 +114,7 @@ export function makeSea(shared) {
         vec3 hz=skyBase(normalize(vec3(-V.x,.002+V.y*1.15,-V.z)));
         col=mix(col,hz,fog);
         gl_FragColor=vec4(col,1.);
+        ${more.end ?? ''}
       }`
   }))
   m.position.y = SEA_Y; m.frustumCulled = false
@@ -119,7 +123,7 @@ export function makeSea(shared) {
 
 // Planar mirror: renders matter (not sky/sea) from below the surface.
 export class Mirror {
-  constructor() { this.cam = new THREE.PerspectiveCamera(); this.rt = null; this.t = new THREE.Vector3() }
+  constructor() { this.cam = new THREE.PerspectiveCamera(); this.rt = null; this.t = new THREE.Vector3(); this.y = SEA_Y } // y: where the surface is
   setSize(w, h) {
     this.rt?.dispose()
     this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: true })
@@ -127,9 +131,9 @@ export class Mirror {
   update(cam, uM) {
     const c = this.cam, f = this.t
     cam.getWorldDirection(f)
-    c.position.copy(cam.position); c.position.y = 2 * SEA_Y - c.position.y
+    c.position.copy(cam.position); c.position.y = 2 * this.y - c.position.y
     c.up.set(0, 1, 0).applyQuaternion(cam.quaternion); c.up.y *= -1
-    f.add(cam.position); f.y = 2 * SEA_Y - f.y
+    f.add(cam.position); f.y = 2 * this.y - f.y
     c.lookAt(f); c.updateMatrixWorld()
     c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrix.elements[8] *= -1
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert()

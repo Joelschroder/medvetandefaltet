@@ -72,3 +72,30 @@ float swell(vec2 p, float t, out vec2 g){
   h*=uSwell; g*=uSwell; return h;
 }
 `
+
+// The field when nothing stands in it: nested toroidal flow lines. The journey and the twelve answers both begin and end here,
+// so one can hand its particles over to the other without a seam.
+export const FIELD = /* glsl */`
+uniform vec3 uFieldA,uFieldB,uAccent; uniform float uFieldScale;
+const float TAU=6.2831853, LEN=110.;
+vec3 wob(vec3 p,float t){ return vec3(
+  sin(p.y*1.9+t*.7+sin(p.z*1.3-t*.4)*1.6), sin(p.z*1.7-t*.6+sin(p.x*1.5+t*.3)*1.6), sin(p.x*2.1+t*.5+sin(p.y*1.2+t*.5)*1.6)); }
+vec3 fieldLine(float id,vec4 seed,out vec3 h,out float h4,out float k,out vec3 fc,out float fb){
+  float th=floor(id/LEN); k=fract(id/LEN);
+  h=hash31(th+3.7); h4=hash11(th*1.37+.5);
+  float r=mix(.16,1.16,pow(h.z,.75)); float sp=.16+.10*h4;
+  float ang=h.y*TAU+k*(.9+1.3*h4)+uTime*sp+seed.x*.012;
+  float phi=h.x*TAU+uTime*.05+ang*.30+.22*sin(ang*2.+h.x*9.+uTime*.2);
+  float rho=(r*1.03+.015)+r*cos(ang);
+  float br=1.+.05*sin(uTime*.8-r*3.);
+  vec3 f=vec3(rho*cos(phi)*.80,r*1.16*sin(ang),rho*sin(phi)*.80)*br;
+  f+=wob(f*1.2,uTime*.55)*.055*(.4+r);
+  f*=uFieldScale;
+  float core=exp(-rho*rho*7.);
+  float taper=smoothstep(0.,.35,k)*smoothstep(1.,.8,k);
+  fc=mix(uFieldA,uFieldB,clamp(.5+.5*sin(ang+.6)+(h4-.5)*.5,0.,1.));
+  fc=mix(fc,uAccent,core*.65);
+  fb=(.30+2.6*pow(h4,5.)+core*.9)*taper;
+  return f;
+}
+`

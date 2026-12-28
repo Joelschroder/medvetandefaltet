@@ -1,3 +1,5 @@
+import { QUESTION, ANSWERS } from './answers/list.js'
+
 // The journey. Few words, one idea per step. text2 is what the words turn into once you have given the step your attention.
 // cam: [distance, pitch, yaw, targetY]. fit: half-width that must stay in view on narrow screens.
 const P = (o) => ({ top: '#01030a', mid: '#050d22', hor: '#6b93e0', glow: .7, deep: '#02060f', line: '#6fa3f5', a: '#2f6bd8', b: '#a9d0ff', acc: '#ffb35e', obj: '#5d8fe6', key: '#fff0dc', swell: .10, lines: 1, stars: 0, expo: 1, lift: 0, ...o })
@@ -49,7 +51,10 @@ export const CHAPTERS = [
   { id: 'slutet', title: 'Medvetandefältet', end: 1, cam: [6.5, .10, 0, -.75], sea: 1, pal: MORNING },
 
   { id: 'ditt-falt', title: 'Vad vill du se?', free: 1, form: 'galaxy', cam: [5.3, .16, .3, 0], fit: 1.55,
-    pal: P({ hor: '#8b93f0', glow: .7, a: '#4a5ce0', b: '#ffd9b5', line: '#9fb0ff', obj: '#8f92ff', stars: .7 }) }
+    pal: P({ hor: '#8b93f0', glow: .7, a: '#4a5ce0', b: '#ffd9b5', line: '#9fb0ff', obj: '#8f92ff', stars: .7 }) },
+
+  // beside the journey: one question and twelve answers to it
+  QUESTION, ...ANSWERS
 ]
 
 // The journey in four parts.

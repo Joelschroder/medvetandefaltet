@@ -4,6 +4,7 @@ import { CHAPTERS, FREE, PARTS } from './journey.js'
 import { DEPTH, KIND, PLURAL } from './depth.js'
 import { Sound } from './audio.js'
 import { drawField } from './keepsake.js'
+import { FAMILIES } from './answers/list.js'
 
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search)
 const mobile = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -17,9 +18,12 @@ function boot() {
   const sound = new Sound()
   let i = -1, textKey = ''
   const title = $('#title'), text = $('#text'), copy = $('#copy'), next = $('#next'), back = $('#back'), hint = $('#hint'), pick = $('#pick'), ring = $('#ring')
-  const last = CHAPTERS.length - 1, at = id => CHAPTERS.findIndex(c => c.id === id), steps = at('aterkomsten'), JOURNEY = PARTS.flatMap(p => p[1])
+  const at = id => CHAPTERS.findIndex(c => c.id === id), last = at('ditt-falt'), ASK = at('svaren'), LAST = CHAPTERS.length - 1, steps = at('aterkomsten'), JOURNEY = PARTS.flatMap(p => p[1])
   const buzz = ms => { if (!still) try { navigator.vibrate?.(ms) } catch {} } // a small tick in the hand, where the phone can
   try { world.given = JSON.parse(sessionStorage.getItem('mf-given')) ?? {} } catch {}
+  // two tracks: the journey, and beside it the question with its twelve answers
+  let from = 0 // where you were when you went to the question
+  const forth = n => n === last ? 0 : n === LAST ? ASK : n + 1, home = n => n === ASK ? from : n - 1
   const cards = $('#cards'), bars = $('#bars'), up = $('#up')
 
   // ---- size and adaptive resolution
@@ -34,21 +38,23 @@ function boot() {
     clearTimeout(say.t); say.t = setTimeout(() => { title.textContent = t; text.textContent = s ?? ''; copy.classList.add('in') }, 420)
   }
   function go(n, push = true) {
-    n = Math.max(0, Math.min(last, n)); if (n === i) return
-    i = n; const c = CHAPTERS[i]
+    n = Math.max(0, Math.min(LAST, n)); if (n === i) return
+    if (n >= ASK && i < ASK) from = Math.max(0, i)
+    i = n; const c = CHAPTERS[i], a = i - ASK
     world.go(i); sound.chapter(i, c)
-    body.dataset.ch = c.id; body.classList.toggle('start', i === 0); body.classList.toggle('free', !!c.free); body.classList.toggle('end', !!c.end); body.classList.remove('done')
+    body.dataset.ch = c.id; body.classList.toggle('start', i === 0); body.classList.toggle('free', !!c.free); body.classList.toggle('answer', a >= 0); body.classList.toggle('wrap', i === last || i === LAST); body.classList.toggle('end', !!c.end); body.classList.remove('done')
     if (i && !c.end) say(c.title, c.text, c.id); else { clearTimeout(say.t); textKey = ''; copy.classList.remove('in') }
     seen = false; if (c.end) finish()
     try { sessionStorage.setItem('mf-given', JSON.stringify(world.given)) } catch {}
-    ring.style.strokeDashoffset = 12 * (1 - Math.min(1, i / steps))
-    shut(true); $('#deep').hidden = !DEPTH[c.id]
-    back.hidden = i === 0; next.setAttribute('aria-label', i === last ? 'Börja om' : 'Vidare')
+    ring.style.strokeDashoffset = 12 * (1 - Math.min(1, a >= 0 ? a / (LAST - ASK) : i / steps))
+    shut(true); $('#deep').hidden = !DEPTH[c.id]; $('#but').hidden = !c.answer || !!c.ask
+    back.hidden = i === 0; next.setAttribute('aria-label', i === last ? 'Börja om' : i === LAST ? 'Tillbaka till frågan' : 'Vidare')
     if (c.free) mark(c.form)
     if (push) url()
   }
-  next.onclick = () => go(i === last ? 0 : i + 1)
-  back.onclick = () => go(i - 1)
+  next.onclick = () => go(forth(i))
+  back.onclick = () => go(home(i))
+  $('#ask').onclick = $('#ask2').onclick = () => { sound.start(); go(ASK) }
 
   // ---- the first gesture is the one the whole journey is made of: hold, and something begins
   const begin = $('#begin'), HOLD = 1.3
@@ -96,6 +102,7 @@ function boot() {
   cards.onclick = e => { const k = e.target.closest('.card'); if (k && !e.target.closest('a') && +k.dataset.j !== card) place(+k.dataset.j, true) }
   addEventListener('resize', () => { if (card >= 0) place(card) })
   $('#deep').onclick = () => { sound.start(); open() }
+  $('#but').onclick = () => { sound.start(); open(DEPTH[CHAPTERS[i].id].findIndex(d => d.k === 'kritik')) }
   up.onclick = () => shut()
   // a flick upwards on the words opens, a flick downwards on the bar closes
   let fy = null
@@ -126,31 +133,37 @@ function boot() {
       if (e.key === 'Escape') return shut()
       const s = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (s) { e.preventDefault(); return place(Math.max(0, Math.min(cards.children.length - 1, card + s)), true) }
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return open()
-    if (e.key === 'ArrowRight' || e.key === 'PageDown') i ? go(i + 1) : $('#begin').click()
-    if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(i - 1)
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') i ? i !== last && go(forth(i)) : $('#begin').click()
+    if ((e.key === 'ArrowLeft' || e.key === 'PageUp') && i) go(home(i))
     if (e.key === ' ' && !e.repeat && e.target === body) { e.preventDefault(); world.pointer(-world.shift[0] * 2, world.shift[1] * 2, true) }
   })
   addEventListener('keyup', e => { if (e.key === ' ') world.pointer(world.ptr.x, world.ptr.y, false) })
 
   world.on.settled = real => { sound.bloom(); body.classList.add('done'); if (real) buzz(14) }
   world.on.montage = () => sound.bloom()
+  // the question: near a star the words tell its answer, and lifting the finger there takes you to it
+  const words = id => { if (!id) return CHAPTERS[ASK].text; const c = CHAPTERS[at(id)]; return `<b>${c.title}</b> ${c.short}` }
+  world.on.near = id => { if (i !== ASK) return; copy.setAttribute('aria-live', world.stage.cur?.touring ? 'off' : 'polite'); text.classList.add('swap'); clearTimeout(words.t); words.t = setTimeout(() => { if (i === ASK) text.innerHTML = words(id); text.classList.remove('swap') }, 220); if (id && !world.stage.cur?.touring) { sound.star(at(id) - ASK); buzz(8) } }
+  world.on.pick = id => { buzz(14); sound.bloom(); setTimeout(() => { if (i === ASK) go(at(id)) }, 420) }
 
   // ---- sound, overview
   const snd = $('#snd'); const showSnd = () => { snd.setAttribute('aria-pressed', !sound.muted); snd.setAttribute('aria-label', sound.muted ? 'Slå på ljud' : 'Stäng av ljud') }
   snd.onclick = () => { sound.start(); sound.mute(!sound.muted); showSnd() }; showSnd()
-  const sheet = $('#sheet'), tabs = $('#tabs'), list = $('#list'), TABS = [['resa', 'Resan'], ...Object.entries(PLURAL), ['om', 'Om']]
+  const sheet = $('#sheet'), tabs = $('#tabs'), list = $('#list'), TABS = [['resa', 'Resan'], ['svar', 'Tolv svar'], ...Object.entries(PLURAL), ['om', 'Om']]
   tabs.innerHTML = TABS.map(([k, n]) => `<button role="tab" data-t="${k}">${n}</button>`).join('')
   const show = k => {
     for (const b of tabs.children) { const on = b.dataset.t === k; b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }) }
     list.scrollTop = 0
     if (k === 'om') { list.innerHTML = ''; list.append($('#about').content.cloneNode(true)); return }
     const row = (go, a, b) => `<button class="row" data-go="${go}"${go === CHAPTERS[i].id ? ' aria-current="step"' : ''}><span>${a}</span><small>${b}</small></button>`
-    list.innerHTML = PARTS.map(([name, ids]) => {
-      const rows = ids.map(id => { const c = CHAPTERS[at(id)]; return k === 'resa' ? row(id, c.title, c.text) : DEPTH[id].map((d, j) => d.k === k ? row(id + '/' + (j + 1), d.h ?? `”${d.q}”`, d.q ? d.by : c.title) : '').join('') }).join('')
+    if (k === 'svar') { list.innerHTML = `<div class="lead">${row('svaren', 'Var finns medvetandet?', 'Frågan, med svaren runt omkring.')}</div>` + FAMILIES.map(([name, ids]) => `<h3>${name}</h3>` + ids.map(id => { const c = CHAPTERS[at(id)]; return row(id, c.title, `${c.school}. ${c.short}`) }).join('')).join(''); return }
+    const kinds = ids => ids.map(id => (DEPTH[id] ?? []).map((d, j) => d.k === k ? row(id + '/' + (j + 1), d.h ?? `”${d.q}”`, d.q ? d.by : CHAPTERS[at(id)].title) : '').join('')).join('')
+    list.innerHTML = [...PARTS, ...(k === 'resa' ? [] : [['Tolv svar', ['svaren', ...FAMILIES.flatMap(f => f[1])]]])].map(([name, ids]) => {
+      const rows = k === 'resa' ? ids.map(id => { const c = CHAPTERS[at(id)]; return row(id, c.title, c.text) }).join('') : kinds(ids)
       return rows && `<h3>${name}</h3>${rows}`
     }).join('') + (k === 'resa' ? `<h3>Ditt fält</h3>${row('slutet', 'Det du gav', 'Din uppmärksamhet, som en bild.')}${row('ditt-falt', 'Vad vill du se?', 'Ge form åt vad du vill.')}` : '')
   }
-  $('#map').onclick = () => { show('resa'); sheet.showModal() }
+  $('#map').onclick = () => { show(i >= ASK ? 'svar' : 'resa'); sheet.showModal() }
   tabs.onclick = e => { const k = e.target.dataset.t; if (k) show(k) }
   list.onclick = e => { const b = e.target.closest('[data-go]'); if (b) { sheet.close(); sound.start(); visit(b.dataset.go) } }
   sheet.onclick = e => { if (e.target === sheet || e.target.closest('.close')) sheet.close() }
@@ -202,11 +215,11 @@ function boot() {
     const c = CHAPTERS[i], w = world
     if (!i) { const h = Math.min(1, w.st.hold / HOLD); begin.style.setProperty('--h', h.toFixed(3)); if (h >= 1 && w.ptr.down) start() }
     // the words answer once the step has been given attention, and stay a while after
-    if (c.text2) { const b = c.slit ? w.observing : c.tunnel ? w.returned : (seen = w.aw.level > (seen ? .3 : .6)); say(c.title, b ? c.text2 : c.text, c.id + (b ? 2 : '')) }
-    const lonely = !w.ptr.down && !w.auto && (!w.learned || (c.tunnel && !w.peak)) && ((c.form && !c.free && !w.next && w.formT > 1.6 && w.aw.level < .3) || (c.slit && w.chT > 2.6 && w.st.observe < .2 && w.idle < 6.5) || (c.tunnel && w.chT > 2.4 && w.st.near < .1 && w.idle < 5)) && card < 0
+    if (c.text2) { const b = c.answer ? w.stage.told : c.slit ? w.observing : c.tunnel ? w.returned : (seen = w.aw.level > (seen ? .3 : .6)); say(c.title, b ? c.text2 : c.text, c.id + (b ? 2 : '')) }
+    const lonely = !w.ptr.down && !w.auto && (!w.learned || (c.tunnel && !w.peak)) && ((c.form && !c.free && !w.next && w.formT > 1.6 && w.aw.level < .3) || (c.slit && w.chT > 2.6 && w.st.observe < .2 && w.idle < 6.5) || (c.tunnel && w.chT > 2.4 && w.st.near < .1 && w.idle < 5) || (c.answer && !c.ask && w.chT > 2.6 && w.stage.pres > .75 && w.stage.open < .04 && w.idle < 6)) && card < 0
     hint.classList.toggle('in', !!lonely)
     if (lonely) { hint.style.left = (50 - w.shift[0] * 100) + '%'; hint.style.top = (c.slit ? 57 : 50 - w.shift[1] * 100) + '%' }
-    sound.level(w.aw.level, w.st.att, Math.max(w.st.observe, w.st.near * 1.4), w.st.near, w.st.vel, w.ptr.x)
+    sound.level(c.answer ? w.stage.o * (1 - .6 * w.stage.doubt) : w.aw.level, w.st.att, Math.max(w.st.observe, w.st.near * 1.4), w.st.near, w.st.vel, w.ptr.x)
   }
   const frame = now => {
     requestAnimationFrame(frame)
@@ -216,7 +229,7 @@ function boot() {
     // keep it fluid: trade resolution first, then particles
     acc += raw; if (++n === 45) {
       const ms = acc / n * 1000; acc = 0; n = 0
-      if (ms > 20.5) { if (++hot >= 2) { hot = 0; if (dpr > top * .56) { dpr = Math.max(top * .55, dpr * .86); size() } else if (world.N > 60000) { world.N2 = Math.max(60000, (world.N2 ?? world.N) * .75 | 0); world.parts.draw(world.N2) } } } else hot = 0
+      if (ms > 20.5) { if (++hot >= 2) { hot = 0; if (dpr > top * .56) { dpr = Math.max(top * .55, dpr * .86); size() } else if (world.N > 60000) { world.N2 = Math.max(60000, (world.N2 ?? world.N) * .75 | 0); world.parts.draw(world.N2); world.stage.geo.setDrawRange(0, world.N2) } } } else hot = 0
     }
   }
   visit(location.hash.slice(1), false) || go(0, false)

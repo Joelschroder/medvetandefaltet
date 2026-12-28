@@ -1,7 +1,8 @@
 // A small generative instrument. Everything is synthesised; there are no audio files.
 // The tone has two layers: a deep drone, felt in headphones, and a choir of that drone's own overtones,
 // high enough to carry through the small speaker of a phone. Every step lets different overtones through.
-const ROOT = { start: 55, faltet: 55, mojligheten: 58.27, blicken: 49, atomen: 55, materien: 61.74, livet: 65.41, varlden: 58.27, betraktaren: 49, du: 55, vaven: 61.74, gransen: 49, aterkomsten: 65.41, slutet: 65.41, 'ditt-falt': 55 }
+const ROOT = { start: 55, faltet: 55, mojligheten: 58.27, blicken: 49, atomen: 55, materien: 61.74, livet: 65.41, varlden: 58.27, betraktaren: 49, du: 55, vaven: 61.74, gransen: 49, aterkomsten: 65.41, slutet: 65.41, 'ditt-falt': 55,
+  svaren: 55, hjarnan: 58.27, kvanterna: 49, illusionen: 61.74, gnistan: 65.41, helheten: 55, sjalen: 58.27, mottagaren: 49, oarna: 55, virveln: 61.74, lyktan: 65.41, skarmen: 58.27, cirkeln: 49 }
 const SCALE = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2, 3, 10 / 3, 4]
 
 // The overtones that can sing, and how much of each a step lets through. Then the name of its bell.
@@ -22,7 +23,20 @@ const CHOIR = {
   gransen: [[.5, 0, 0, .25, 0, 0, 0, 0, 0], 'light'], // almost empty: the light brings the rest
   aterkomsten: [[1, .5, .7, .6, 0, .4, .3, 0, .15], 'bowl'],
   slutet: [[1, .6, .7, .6, 0, .4, .3, 0, .2], 'voice'],
-  'ditt-falt': [[1, 0, .6, .5, 0, 0, .2, 0, 0], 'bowl']
+  'ditt-falt': [[1, 0, .6, .5, 0, 0, .2, 0, 0], 'bowl'],
+  svaren: [[1, 0, .6, .5, .3, 0, .3, 0, 0], 'bowl'],
+  hjarnan: [[.8, 0, .6, .4, 0, .3, .3, 0, .2], 'pluck'],
+  kvanterna: [[.7, 0, .4, .5, .5, 0, .4, 0, 0], 'glass'],
+  illusionen: [[.8, 0, 0, .5, .5, 0, 0, .3, 0], 'glass'],
+  gnistan: [[.9, .5, .6, .4, 0, .4, 0, 0, .2], 'petal'],
+  helheten: [[1, .5, .6, .5, 0, .4, .4, 0, .2], 'glass'],
+  sjalen: [[.8, 0, .7, .5, .3, 0, .3, 0, 0], 'voice'],
+  mottagaren: [[.9, .4, .6, .5, 0, .3, .4, .2, 0], 'light'],
+  oarna: [[1, 0, .7, .3, .4, 0, .2, 0, 0], 'globe'],
+  virveln: [[1, .3, .6, .5, .3, 0, .2, 0, 0], 'bowl'],
+  lyktan: [[.9, .6, .5, .5, 0, .4, 0, 0, .2], 'voice'],
+  skarmen: [[.7, 0, .5, .6, .4, 0, .4, 0, 0], 'pluck'],
+  cirkeln: [[1, .5, .6, .5, 0, .3, .3, .2, .1], 'globe']
 }
 // How a struck note sounds. p: [partial, loudness, seconds]. a: attack. o: register. echo: seconds between repeats.
 const BELL = {
@@ -104,6 +118,7 @@ export class Sound {
     }
   }
   tap() { this.bell(SCALE[Math.random() * 6 | 0] * 8, .03) }
+  star(j) { this.bell(SCALE[(j * 2) % 11] * 4, .03) }
   card(j) { this.bell(SCALE[(j * 2) % 7] * 4, .022) }
   bloom() { [0, 2, 3, 5, 7].forEach((s, i) => this.bell(SCALE[s] * 4, .05 - i * .006, i * .11)) }
   // l: how much has taken form. att: is someone looking. ob: observing, or on the way. near, vel: the passage. x: where the gaze is, -1..1.

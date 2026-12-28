@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { NOISE, SEA, Shader } from './glsl.js'
+import { NOISE, SEA, FIELD, Shader } from './glsl.js'
 import { HALF } from './awareness.js'
 import { SEA_Y } from './sea.js'
 
@@ -29,29 +29,13 @@ export class Particles {
       vertexShader: NOISE + SEA + /* glsl */`
         precision highp sampler3D;
         attribute vec4 aSeed; attribute vec3 aNrm; attribute vec4 aCol; attribute vec3 aPos2;
-        uniform sampler3D uAware; uniform mat4 uRoot; uniform vec3 uKey,uKeyCol,uFieldA,uFieldB,uAccent; uniform vec4 uGaze;
-        uniform float uTime,uPresence,uShare,uStay,uSea,uSolid,uGhost,uFieldAmp,uScale,uDual,uTwinkle,uFieldScale,uMax,uPulse,uFormAmp,uPin,uMirror,uTunnel,uTravel,uNear;
+        uniform sampler3D uAware; uniform mat4 uRoot; uniform vec3 uKey,uKeyCol; uniform vec4 uGaze;
+        uniform float uTime,uPresence,uShare,uStay,uSea,uSolid,uGhost,uFieldAmp,uScale,uDual,uTwinkle,uMax,uPulse,uFormAmp,uPin,uMirror,uTunnel,uTravel,uNear;
         varying vec4 vC; varying float vHard;
-        const float TAU=6.2831853, LEN=110.;
-        vec3 wob(vec3 p,float t){ return vec3(
-          sin(p.y*1.9+t*.7+sin(p.z*1.3-t*.4)*1.6), sin(p.z*1.7-t*.6+sin(p.x*1.5+t*.3)*1.6), sin(p.x*2.1+t*.5+sin(p.y*1.2+t*.5)*1.6)); }
+        ${FIELD}
         void main(){
-          float id=float(gl_VertexID), th=floor(id/LEN), k=fract(id/LEN);
-          vec3 h=hash31(th+3.7); float h4=hash11(th*1.37+.5);
           // ---- the field: nested toroidal flow lines
-          float r=mix(.16,1.16,pow(h.z,.75)); float sp=.16+.10*h4;
-          float ang=h.y*TAU+k*(.9+1.3*h4)+uTime*sp+aSeed.x*.012;
-          float phi=h.x*TAU+uTime*.05+ang*.30+.22*sin(ang*2.+h.x*9.+uTime*.2);
-          float rho=(r*1.03+.015)+r*cos(ang);
-          float br=1.+.05*sin(uTime*.8-r*3.);
-          vec3 f=vec3(rho*cos(phi)*.80,r*1.16*sin(ang),rho*sin(phi)*.80)*br;
-          f+=wob(f*1.2,uTime*.55)*.055*(.4+r);
-          f*=uFieldScale;
-          float core=exp(-rho*rho*7.);
-          float taper=smoothstep(0.,.35,k)*smoothstep(1.,.8,k);
-          vec3 fc=mix(uFieldA,uFieldB,clamp(.5+.5*sin(ang+.6)+(h4-.5)*.5,0.,1.));
-          fc=mix(fc,uAccent,core*.65);
-          float fb=(.30+2.6*pow(h4,5.)+core*.9)*taper;
+          vec3 h,fc; float h4,k,fb; vec3 f=fieldLine(float(gl_VertexID),aSeed,h,h4,k,fc,fb);
           // ---- the form this matter could take
           vec3 form=position;
           float aw=texture(uAware,form/(2.*${HALF.toFixed(2)})+.5).r;

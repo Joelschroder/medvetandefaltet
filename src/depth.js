@@ -1,3 +1,5 @@
+import { CARDS } from './answers/cards.js'
+
 // The deeper level. Cards per step: k = kind, h = heading, q = quote (translated), by = who, t = text, s = sources, f = form to show meanwhile.
 // Figures and quotes were checked against search extracts of the linked sources, not the full pages. Quotes are our own translations.
 // Experiences are told as experiences, never as proof.
@@ -101,5 +103,6 @@ export const DEPTH = {
     { k: 'rost', q: 'En sorts optisk villa i medvetandet.', by: 'Albert Einstein, 1950', t: 'Så beskrev han känslan av att vara skild från allt annat, i ett brev till en far som hade förlorat sin son.', s: [['Brevet', 'https://myweb.rollins.edu/jsiry/Einstein-ONature-Marcus_letter.html']] },
     { k: 'upplevelse', h: 'Barn som minns', t: 'Vid University of Virginia har forskare samlat över 2 500 fall där små barn berättar om ett tidigare liv. I många av dem hittade man en avliden person som berättelsen stämde in på.', s: [['University of Virginia', 'https://med.virginia.edu/perceptual-studies/our-research/children-who-report-memories-of-previous-lives/']] },
     { k: 'kritik', h: 'Minnen som växer', t: 'Filosofen Michael Sudduth granskade ett av de mest kända fallen och fann att berättelsen ändrats med tiden. Forskaren Jim Tucker försvarar det. Och att atomerna finns kvar betyder inte att upplevelsen gör det.', s: [['Granskningen', 'https://michaelsudduth.com/sudduth-leininger-case-jse-paper/'], ['Tuckers svar', 'https://journalofscientificexploration.org/index.php/jse/article/view/2487']] }
-  ]
+  ],
+  ...CARDS // the twelve answers
 }

@@ -12,6 +12,29 @@ Varje steg har en djupare nivå med kort att svepa mellan: tanken bakom, röster
 
 Länkar går att dela, till exempel `#gransen` eller `#gransen/3` för ett visst kort.
 
+## Tolv svar
+
+Vid sidan av resan finns en fråga: **Var finns medvetandet?** Den nås från startsidan, från slutet av resan och från översikten. Runt en människa står tolv stjärnor, en för varje svar. Rör vid en stjärna för att gå dit.
+
+Alla svar berättas med samma medel: samma människa och samma ljus. Det enda som skiljer är var ljuset kommer ifrån. Håll fingret mot bilden så vecklar idén ut sig. Tryck på **Invändningen** så visar bilden vad kritikerna menar.
+
+| Familj | Svar | Idén brukar kallas |
+| --- | --- | --- |
+| Ur materien | Hjärnan | Materialism |
+| | Kvanterna | Orch OR (Penrose och Hameroff), med Tegmarks kritik |
+| | Illusionen | Illusionism |
+| I materien | Gnistan | Panpsykism |
+| | Helheten | Integrerad information (IIT) |
+| Utifrån | Själen | Dualism |
+| | Mottagaren | Filterteorin: hjärnan som apparat |
+| Före materien | Öarna | Det gemensamma djupet (James, Jung) |
+| | Virveln | Analytisk idealism (Kastrup) |
+| | Lyktan | Ett enda jag |
+| | Skärmen | Gränssnittsteorin (Hoffman) |
+| | Cirkeln | Det deltagande universum (Wheeler) |
+
+Bilderna är liknelser, inte mätningar. Citat och siffror är kontrollerade mot sökutdrag ur källorna, inte mot hela texterna.
+
 ## Köra lokalt
 
 ```
@@ -38,6 +61,10 @@ GitHub Pages för ett privat repo kräver en betald GitHub-plan. Annars behöver
 | `src/matter.js` | Fast materia som bara syns där den är uppmärksammad. |
 | `src/sea.js` | Fältytan, himlen och spegelbilden. |
 | `src/slit.js` | Dubbelspaltsexperimentet, beräknat ur den verkliga vågen. |
+| `src/answers/list.js` | De tolv svaren: texter, färger, kamera och ordning. |
+| `src/answers/cards.js` | Svarens kort, med källor. |
+| `src/answers/stage.js` | Scenen som svaren spelas på. Den lånar havet, himlen och partiklarna av resan. |
+| `src/answers/*.js` | En fil per svar. Överst i varje fil står vad bilden visar, stängd, öppen och under invändningen. |
 | `src/forms/` | Atom, kristall, lotus, DNA, jorden, öga, människa, galax och väv. |
 | `src/audio.js` | Ljudet, helt syntetiserat: en djup grundton och en kör av dess övertoner. `CHOIR` bestämmer vilka övertoner och vilken klocka varje steg har. |
 | `src/keepsake.js` | Ritar bilden Ditt fält. |

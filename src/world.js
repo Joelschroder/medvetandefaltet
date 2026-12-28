@@ -9,6 +9,7 @@ import { makeSlit } from './slit.js'
 import { makeLight } from './light.js'
 import { BUILD } from './forms/index.js'
 import { CHAPTERS } from './journey.js'
+import { Stage } from './answers/stage.js'
 
 const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt)
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
@@ -61,6 +62,7 @@ export class World {
     this.ray = new THREE.Raycaster(); this.gaze = new THREE.Vector3(); this.on = {}
     this.v1 = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.m1 = new THREE.Matrix4()
     this.dpr = 1; this.queue = Promise.resolve()
+    this.stage = new Stage(this) // the twelve answers
     this.given = {}; this.lx = 0; this.ly = 0 // seconds of attention given to each step; how the phone is leaning
   }
 
@@ -76,7 +78,7 @@ export class World {
       return f
     }))
   }
-  preload() { for (const c of CHAPTERS) { if (c.form) this.form(c.form); c.montage?.forEach(f => this.form(f)) } this.form('dna') }
+  preload() { this.form('figure'); for (const c of CHAPTERS) { if (c.form) this.form(c.form); c.montage?.forEach(f => this.form(f)) } this.form('dna') }
 
   setForm(f) {
     if (this.cur?.solid) this.root.remove(this.cur.solid)
@@ -90,7 +92,8 @@ export class World {
 
   go(i) {
     this.i = i; this.ch = CHAPTERS[i]; this.chT = 0; this.idle = 0; this.touched = false
-    this.deep = false; this.peak = 0; this.returned = false
+    this.deep = false; this.doubt = false; this.peak = 0; this.returned = false
+    this.stage.want(this.ch.answer ? this.ch.id : null)
     this.palT = parse(this.ch.pal)
     this.want(this.ch.form ?? this.ch.montage?.[0] ?? null)
     this.mon = this.ch.montage ? { k: 0, t: 0, done: false } : null
@@ -107,7 +110,7 @@ export class World {
   }
   // the deeper level: step back, let the words in, and let each card colour the light
   deepen(on, card, tint) {
-    this.deep = on
+    this.deep = on; this.doubt = !!(on && this.ch.answer && card?.k === 'kritik') // an answer shows its own objection
     if (this.mon) return
     const id = (on && card?.f) || this.ch.form || null
     if (id !== this.wanted) this.want(id)
@@ -121,7 +124,8 @@ export class World {
     const p = this.ptr
     if (down && !p.down) { this.idle = 0; this.touched = true; p.moved = 0; p.x = x; p.y = y; this.lastRip = -1 }
     if (down && p.down) { const dx = x - p.x; this.yawV += dx * 2.6; p.moved += Math.abs(dx) }
-    p.x = x; p.y = y; p.down = down; p.seen = true
+    if (!down && p.down && this.ch.ask) { const id = this.stage.cur?.choose?.(x, y); if (id) this.on.pick?.(id) } // the question: lift your finger at a star, and go there
+    p.x = x; p.y = y; p.down = down; p.seen = true; p.t = this.t
   }
 
   lean(x, y) { this.lx = x; this.ly = y } // a phone tilted in the hand: the view leans with it, like a window
@@ -134,7 +138,7 @@ export class World {
   }
 
   update(dt) {
-    const { st, ptr, c, ch, aw, shared: S, parts } = this, P = parts.u
+    const { st, ptr, c, ch, aw, shared: S, parts, stage } = this, P = parts.u
     this.t += dt; this.chT += dt; S.uTime.value = this.t
     if (!ptr.down) this.idle += dt; else this.given[ch.id] = (this.given[ch.id] ?? 0) + dt
     this.fade = damp(this.fade, this.fadeT, 1.1, dt)
@@ -157,6 +161,7 @@ export class World {
     } else if (!ptr.down && canLook && this.idle > (this.touched ? 16 : ch.free ? 2.2 : this.deep ? 1.2 : this.learned ? 3.2 : 6.5)) { looking = 1; auto = true }
     if (ch.slit) { if (!ptr.down && this.idle > 6.5) { looking = (this.idle - 6.5) % 9 < 4.5 ? 1 : 0; auto = true } }
     if (ch.tunnel) { if (!ptr.down && this.idle > 5) { looking = (this.idle - 5) % 15 < 9 ? 1 : 0; auto = true } }
+    if (ch.answer && !ch.ask && !this.doubt) { const w = this.deep ? 1.1 : this.learned ? 3.4 : 6; if (!ptr.down && this.idle > w && stage.pres > .8) { looking = (this.idle - w) % 16 < 8.5 ? 1 : 0; auto = true } }
     this.auto = auto && looking
     st.att = damp(st.att, looking, looking ? 5 : 2.6, dt)
     st.hold = looking ? st.hold + dt * (this.mon ? 3.2 : auto ? .62 : 1) : Math.max(0, st.hold - dt * 1.6)
@@ -172,7 +177,7 @@ export class World {
     st.deep = damp(st.deep, this.deep ? 1 : 0, 1.7, dt)
 
     // ---- camera
-    const asp = this.cam.aspect, [d0, p0, y0, ty] = ch.cam, tv = Math.tan(this.cam.fov * Math.PI / 360)
+    const asp = this.cam.aspect, [d0, p0, y0, ty] = ch.cam2 ? ch.cam.map((v, i) => v + (ch.cam2[i] - v) * stage.o) : ch.cam, tv = Math.tan(this.cam.fov * Math.PI / 360)
     const fit = ch.fit ? Math.max(d0, ch.fit / (tv * asp)) : d0 * (asp < 1 ? 1.15 : 1)
     const k = this.chT < .1 && this.t < .3 ? 1e3 : .95
     c.k = Math.min(1, (c.k ?? 1) + dt * .5)
@@ -224,6 +229,9 @@ export class World {
     }
     if (aw.settled && !this.wasSettled) { this.on.settled?.(!auto); if (!auto) this.learned = true; this.ripple(0, 0, .8) }
     this.wasSettled = aw.settled
+    stage.update(dt, { ch, looking, auto, field: st.sea < .06 && st.pres < .04 && st.tunnel < .05 && st.slit < .1 }); parts.mesh.visible = !stage.cur
+    if (stage.settled && !this.wasOpen && !this.doubt) { this.on.settled?.(!auto); if (!auto) this.learned = true; this.ripple(0, 0, .8) }
+    this.wasOpen = stage.settled
     S.uLevel.value = aw.level
     if (f?.solid) f.solid.visible = aw.level > .004
 
@@ -231,10 +239,10 @@ export class World {
     if (ch.sea && !ch.slit && this.t > (this.nextRip ?? 1)) { this.nextRip = this.t + 2.2 + Math.random() * 2; const a = this.camYaw + Math.PI + (Math.random() - .5) * 1.5, r = Math.random() * 4.5 - 1; this.ripple(Math.sin(a) * r, Math.cos(a) * r, .55) }
 
     // ---- states of the field
-    st.sea = damp(st.sea, (ch.sea || (this.mon?.done)) ? 1 : 0, 1.0, dt)
+    st.sea = damp(st.sea, (ch.sea || (this.mon?.done)) && !stage.cur ? 1 : 0, ch.answer ? 2.4 : 1.0, dt)
     st.field = damp(st.field, ch.field ? 1 : .55, 1.2, dt); st.fscale = damp(st.fscale, ch.fieldScale ?? 1.12, 1.2, dt)
     st.slit = damp(st.slit, ch.slit ? 1 : 0, 1.6, dt); st.observe = damp(st.observe, ch.slit && looking ? 1 : 0, 3.2, dt); this.observing = ch.slit && looking
-    const presNow = st.pres * (1 - st.sea)
+    const presNow = st.pres * (1 - st.sea), there = Math.max(presNow * (.5 + aw.level), stage.pres * (.4 + .5 * stage.o))
     P.uPresence.value = st.pres; P.uSea.value = st.sea * 1.02; P.uShare.value = st.share; P.uStay.value = st.stay; P.uSolid.value = st.solid; P.uGhost.value = st.ghost; P.uTwinkle.value = st.tw; P.uDual.value = st.dual; P.uPulse.value = st.pulse
     P.uFieldAmp.value = (st.field * (1 - .45 * presNow * (f?.fieldKeep ? .3 : 1))) * (1 - .82 * st.slit) * (1 - .55 * aw.level * (f?.fieldKeep ? .25 : 1)); P.uFieldScale.value = st.fscale
     P.uTunnel.value = st.tunnel; P.uTravel.value = st.travel; P.uNear.value = st.near
@@ -245,23 +253,23 @@ export class World {
     P.uPin.value = f?.solidFade ? 1 : .85
     this.slit.u.uOn.value = st.slit; this.slit.u.uObserve.value = st.observe; this.slit.group.visible = st.slit > .01
     this.slit.group.position.y = -(1 - smooth(st.slit * 1.05)) * 2
-    this.glow.position.copy(this.gaze); this.glow.quaternion.copy(this.cam.quaternion); this.glow.scale.setScalar(.7 + 1.1 * smooth(st.hold / 3)); this.glow.material.uniforms.uA.value = st.att * (1 - .8 * smooth((aw.level - .6) / .4)) * (seaFirst && !ch.slit ? .5 : 1) * (1 - st.tunnel); this.glow.visible = st.att > .01
+    this.glow.position.copy(this.gaze); this.glow.quaternion.copy(this.cam.quaternion); this.glow.scale.setScalar(.7 + 1.1 * smooth(st.hold / 3)); this.glow.material.uniforms.uA.value = st.att * (1 - .8 * smooth((aw.level - .6) / .4)) * (seaFirst && !ch.slit ? .5 : 1) * (1 - st.tunnel) * (ch.answer ? .5 : 1); this.glow.visible = st.att > .01
 
     // ---- palette
     const p = this.pal, q = this.palT, kc = 1 - Math.exp(-dt * (this.mon?.done ? .55 : 1.2))
     for (const n of COLS) p[n].lerp(q[n], kc); for (const n of NUMS) p[n] += (q[n] - p[n]) * kc
     S.uSwell.value = p.swell; S.uStars.value = p.stars; S.sky.uGlow.value = p.glow * (1 + .06 * Math.sin(this.t * .5))
     const su = this.sea.material.uniforms; su.uDeep.value.copy(p.deep); su.uLine.value.copy(p.line); su.uLines.value = p.lines; su.uObjCol.value.copy(p.obj)
-    su.uObj.value.set(0, 0, 0, (.10 + .5 * presNow * (.5 + aw.level)) * (1 - st.sea)); su.uSlit.value = st.slit; su.uObserve.value = st.observe; su.uCam.value.set(this.cam.position.x * .6, this.cam.position.z * .6)
+    su.uObj.value.set(0, 0, 0, (.10 + .5 * there) * (1 - st.sea)); su.uSlit.value = st.slit; su.uObserve.value = st.observe; su.uCam.value.set(this.cam.position.x * .6, this.cam.position.z * .6)
     P.uFieldA.value.copy(p.a); P.uFieldB.value.copy(p.b); P.uAccent.value.copy(p.acc)
     this.key.color.copy(p.key); this.rim.color.copy(p.b); this.hemi.groundColor.copy(p.obj); this.hemi.color.copy(p.mid)
     const fu = this.post.final.uniforms; fu.fade.value = this.fade; fu.expo.value = p.expo; fu.lift.value = p.lift; fu.blur.value = damp(fu.blur.value, ch.slit || ch.id === 'faltet' ? .55 : 1, 1, dt)
   }
 
   render() {
-    const { r, scene, cam, sea, sky, post, mirror, glow } = this
+    const { r, scene, cam, sky, post, mirror, glow } = this, sea = this.stage.cur?.water ?? this.sea; this.sea.visible = false
     r.info.reset()
-    mirror.update(cam, sea.material.uniforms.uReflM.value); sea.material.uniforms.uRefl.value = mirror.rt.texture
+    mirror.y = SEA_Y - (this.stage.cur?.drop?.() ?? 0); mirror.update(cam, sea.material.uniforms.uReflM.value); sea.material.uniforms.uRefl.value = mirror.rt.texture
     const g = glow.visible, water = this.st.tunnel < .985; sea.visible = sky.visible = glow.visible = false
     const um = this.parts.u.uMirror; um.value = 1 // spray resting on the sea barely mirrors itself
     const lv = this.light.mesh.visible; this.light.mesh.visible = false
