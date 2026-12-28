@@ -12,6 +12,21 @@ Varje steg har en djupare nivå med kort att svepa mellan: tanken bakom, röster
 
 Länkar går att dela, till exempel `#gransen` eller `#gransen/3` för ett visst kort.
 
+## Fältet och du
+
+Tänk om medvetandet inte skapas i hjärnan, utan finns utanför, och kroppen är apparaten som tar emot det. Sex steg låter dig känna på den tanken. De utspelar sig i en och samma scen, som förvandlas medan du går. Vägen dit går från startsidan, från svaret Mottagaren, från slutet av resan och från översikten.
+
+| Steg | Vad som händer |
+| --- | --- |
+| Utanför dig | Fältet fyller rummet som linjer. De böjer sig mot ditt finger. |
+| Apparaten | Fältet går rakt igenom en kropp. Rätt inställd drar den in linjerna och tänds. |
+| Ratten | Dra i sidled mellan djup sömn, dröm, vaken och stillhet. Mellan stationerna är det brus. |
+| Felet | Apparaten går sönder. Världen i kupolen störs, men fältet är helt. |
+| Kontakten | Två apparater med var sin värld. Inställda lika får de samma. |
+| Alla | Många apparater i ett enda fält. De tänds och släcks, och fältet är kvar. |
+
+Linjerna följer en enkel regel: flödet genom varje skikt av rummet är lika stort. Det som en mottagare fångar in saknas därför under den, precis som runt en antenn. Att det skulle finnas ett sådant fält för medvetandet har ingen mätt. Därför har fem av stegen en invändning, och när den visas försvinner fältet medan ljusen brinner vidare.
+
 ## Tolv svar
 
 Vid sidan av resan finns en fråga: **Var finns medvetandet?** Den nås från startsidan, från slutet av resan och från översikten. Runt en människa står tolv stjärnor, en för varje svar. Rör vid en stjärna för att gå dit.
@@ -84,6 +99,11 @@ GitHub Pages för ett privat repo kräver en betald GitHub-plan. Annars behöver
 | `src/matter.js` | Fast materia som bara syns där den är uppmärksammad. |
 | `src/sea.js` | Fältytan, himlen och spegelbilden. |
 | `src/slit.js` | Dubbelspaltsexperimentet, beräknat ur den verkliga vågen. |
+| `src/flow.js` | Fältet som linjer genom rummet, och hur de böjer sig mot den som är inställd. Används i steget Fältet och i Fältet och du. |
+| `src/lab/list.js` | Fältet och du: texter, kamera och stationerna på ratten. |
+| `src/lab/scene.js` | De sex stegen. Varje steg säger bara vart talen ska, och de går dit långsamt. |
+| `src/lab/world.js` | Den lilla världen i kupolen. Varje korn har en plats i vaket läge och en i drömmen. |
+| `src/lab/cards.js` | Korten till de sex stegen, med källor. |
 | `src/answers/list.js` | De tolv svaren: texter, färger, kamera och ordning. |
 | `src/answers/cards.js` | Svarens kort, med källor. |
 | `src/answers/stage.js` | Scenen som svaren spelas på. Den lånar havet, himlen och partiklarna av resan. |

@@ -11,6 +11,7 @@ import { BUILD } from './forms/index.js'
 import { CHAPTERS } from './journey.js'
 import { Stage } from './answers/stage.js'
 import { Paths } from './thinkers/paths.js'
+import { Flow } from './flow.js'
 
 const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt)
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
@@ -63,6 +64,7 @@ export class World {
     this.ray = new THREE.Raycaster(); this.gaze = new THREE.Vector3(); this.on = {}
     this.tmpC = new THREE.Color(); this.v1 = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.m1 = new THREE.Matrix4()
     this.dpr = 1; this.queue = Promise.resolve()
+    this.flow = new Flow(this) // the field as lines through the room
     this.stage = new Stage(this) // the twelve answers
     this.paths = new Paths(this) // and the roads that lead on from them
     this.given = {}; this.lx = 0; this.ly = 0 // seconds of attention given to each step; how the phone is leaning
@@ -95,7 +97,8 @@ export class World {
   go(i) {
     this.i = i; this.ch = CHAPTERS[i]; this.chT = 0; this.idle = 0; this.touched = false
     this.deep = false; this.doubt = false; this.peak = 0; this.returned = false
-    this.stage.want(this.ch.answer ? this.ch.id : null)
+    const scene = this.ch.answer ? this.ch.scene ?? this.ch.id : null; if (scene && scene === this.stage.id) this.stage.fresh(); this.stage.want(scene)
+    this.flow.want = this.ch.flow ?? 0
     this.palT = parse(this.ch.pal); this.palO = this.ch.answer && this.ch.pal2 ? parse(this.ch.pal2) : null
     this.want(this.ch.form ?? this.ch.montage?.[0] ?? null)
     this.mon = this.ch.montage ? { k: 0, t: 0, done: false } : null
@@ -232,9 +235,9 @@ export class World {
     if (aw.settled && !this.wasSettled) { this.on.settled?.(!auto); if (!auto) this.learned = true; this.ripple(0, 0, .8) }
     this.wasSettled = aw.settled
     stage.update(dt, { ch, looking, auto, field: st.sea < .06 && st.pres < .04 && st.tunnel < .05 && st.slit < .1 }); parts.mesh.visible = !stage.cur
-    if (stage.settled && !this.wasOpen && !this.doubt) { this.on.settled?.(!auto); if (!auto) this.learned = true; this.ripple(0, 0, .8) }
+    if (stage.settled && !this.wasOpen && !this.doubt) { this.on.settled?.(!auto); if (!auto) this.learned = true; if (ch.step !== 0) this.ripple(0, 0, .8) }
     this.wasOpen = stage.settled
-    this.paths.update(dt)
+    this.paths.update(dt); this.flow.update(dt)
     S.uLevel.value = aw.level
     if (f?.solid) f.solid.visible = aw.level > .004
 

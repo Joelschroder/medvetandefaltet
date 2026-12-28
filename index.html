@@ -28,7 +28,7 @@
       <button id="begin"><span>Håll för att börja</span></button>
       <p id="ears"><svg viewBox="0 0 24 24"><path d="M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15M4.5 14.5h2.2v4.5H5.6a1.1 1.1 0 0 1-1.1-1.1zM19.5 14.5h-2.2v4.5h1.1a1.1 1.1 0 0 0 1.1-1.1z"/></svg>Bäst med hörlurar</p>
     </div>
-    <button id="ask"><b>Var finns medvetandet?</b>Tolv svar</button>
+    <div id="doors"><button id="lab"><b>Fältet och du</b>Prova själv</button><button id="ask"><b>Tolv svar</b>Var finns medvetandet?</button></div>
   </section>
 
   <section id="outro">
@@ -36,7 +36,7 @@
     <p id="gave" aria-live="polite"></p>
     <div id="after">
       <button id="mine">Se ditt fält</button>
-      <div><button id="roam">Utforska fritt</button><button id="ask2">Tolv svar</button><button id="again">Börja om</button></div>
+      <div><button id="roam">Utforska fritt</button><button id="lab2">Fältet och du</button><button id="ask2">Tolv svar</button><button id="again">Börja om</button></div>
     </div>
   </section>
 
@@ -46,9 +46,10 @@
 
   <div id="foot">
     <div id="cards" tabindex="-1" role="group" aria-label="Fördjupning"></div>
+    <div id="dial" hidden><i id="needle"></i><input type="range" min="0" max="3" step=".01" value="2" aria-label="Ratten"><div id="stops"></div></div>
     <div id="copy" aria-live="polite">
       <p id="kick" hidden></p><h2 id="title"></h2><p id="text"></p>
-      <div id="ways"><button id="deep">Gå djupare<svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg></button><button id="but">Invändningen</button></div>
+      <div id="ways"><button id="deep">Gå djupare<svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg></button><button id="but">Invändningen</button><button id="try">Prova själv</button></div>
     </div>
     <div id="where"><button id="up"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg><span></span></button><div id="bars" aria-hidden="true"></div></div>
     <nav>
@@ -78,6 +79,8 @@
     <p>Små partiklar uppträder som vågor tills de mäts. Då syns de på en bestämd plats. Mönstret på skärmen i Blicken är beräknat ur just den vågen, och molnet i Atomen följer en av väteatomens vågfunktioner.</p>
     <h3>Det vi tror</h3>
     <p>Att medvetandet är det som ger världen form är en filosofisk hållning, inte ett bevisat faktum. I fysiken räcker det med en detektor för att vågen ska försvinna.</p>
+    <h3>Fältet och du</h3>
+    <p>Tänk om hjärnan är en mottagare och medvetandet något utanför den. I sex steg får du känna på den tanken. Linjerna böjer av som de gör runt en antenn. Ett sådant fält för medvetandet har ingen mätt upp, så bilden visar en idé.</p>
     <h3>Tolv svar</h3>
     <p>Vid sidan av resan finns en fråga: var finns medvetandet? Den har fått många svar. Här har tolv av dem blivit bilder, från hjärnan som skapar allt till hjärnan som bara tar emot.</p>
     <p>Bilderna är liknelser. De visar hur en idé känns inifrån, inte att den är sann. Alla tolv har en invändning, och den syns också i bilden.</p>

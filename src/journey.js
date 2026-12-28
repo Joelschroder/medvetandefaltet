@@ -1,5 +1,6 @@
 import { QUESTION, ANSWERS } from './answers/list.js'
 import { THINKERS, MEETING } from './thinkers/list.js'
+import { LAB } from './lab/list.js'
 
 // The journey. Few words, one idea per step. text2 is what the words turn into once you have given the step your attention.
 // cam: [distance, pitch, yaw, targetY]. fit: half-width that must stay in view on narrow screens.
@@ -11,7 +12,7 @@ const DAWN = P(dawn), MORNING = P({ ...dawn, glow: 1.5, lines: 1, expo: .86 }) /
 export const CHAPTERS = [
   { id: 'start', title: 'Medvetandefältet', cam: [6.5, .10, 0, -.75], sea: 1, pal: P({ hor: '#5878c4', glow: .55, lines: .55, swell: .12, stars: .5 }) },
 
-  { id: 'faltet', title: 'Fältet', text: 'Före allt annat finns medvetandet.', cam: [6.4, .15, .5, -1.0], sea: 1,
+  { id: 'faltet', title: 'Fältet', text: 'Före allt annat finns medvetandet.', cam: [6.4, .13, .5, -.62], sea: 1, flow: 1,
     pal: P({ hor: '#7fa6ee', glow: 1.0, lines: 1.9, swell: .22 }) },
 
   { id: 'mojligheten', title: 'Möjligheten', text: 'Ingenting är bestämt. Allt är möjligt.', cam: [5.3, .16, .9, -.02], fit: 1.95, sea: 0, field: 1, fieldScale: 1,
@@ -57,7 +58,9 @@ export const CHAPTERS = [
   // beside the journey: one question and twelve answers to it
   QUESTION, ...ANSWERS, MEETING,
   // and from every answer, two roads to people who have thought about it
-  ...THINKERS
+  ...THINKERS,
+  // the field and you: the same idea as Mottagaren, slowly, and in your own hands
+  ...LAB
 ]
 
 // The journey in four parts.

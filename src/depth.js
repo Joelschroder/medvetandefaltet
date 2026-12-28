@@ -1,5 +1,6 @@
 import { CARDS } from './answers/cards.js'
 import { CARDS as THINKERS } from './thinkers/cards.js'
+import { CARDS as LAB } from './lab/cards.js'
 
 // The deeper level. Cards per step: k = kind, h = heading, q = quote (translated), by = who, t = text, s = sources, f = form to show meanwhile.
 // Figures and quotes were checked against search extracts of the linked sources, not the full pages. Quotes are our own translations.
@@ -106,5 +107,6 @@ export const DEPTH = {
     { k: 'kritik', h: 'Minnen som växer', t: 'Filosofen Michael Sudduth granskade ett av de mest kända fallen och fann att berättelsen ändrats med tiden. Forskaren Jim Tucker försvarar det. Och att atomerna finns kvar betyder inte att upplevelsen gör det.', s: [['Granskningen', 'https://michaelsudduth.com/sudduth-leininger-case-jse-paper/'], ['Tuckers svar', 'https://journalofscientificexploration.org/index.php/jse/article/view/2487']] }
   ],
   ...CARDS, // the twelve answers
-  ...THINKERS // the twenty four thinkers and their conversation
+  ...THINKERS, // the twenty four thinkers and their conversation
+  ...LAB // the field and you
 }

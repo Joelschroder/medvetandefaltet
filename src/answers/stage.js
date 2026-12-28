@@ -15,7 +15,7 @@ const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x
 const SCENES = {
   svaren: () => import('./question.js'), hjarnan: () => import('./brain.js'), kvanterna: () => import('./quanta.js'), illusionen: () => import('./illusion.js'),
   gnistan: () => import('./spark.js'), helheten: () => import('./whole.js'), sjalen: () => import('./soul.js'), mottagaren: () => import('./receiver.js'),
-  oarna: () => import('./isles.js'), virveln: () => import('./whirl.js'), lyktan: () => import('./lantern.js'), skarmen: () => import('./screen.js'), cirkeln: () => import('./circle.js'), samtalet: () => import('../thinkers/meeting.js')
+  oarna: () => import('./isles.js'), virveln: () => import('./whirl.js'), lyktan: () => import('./lantern.js'), skarmen: () => import('./screen.js'), cirkeln: () => import('./circle.js'), samtalet: () => import('../thinkers/meeting.js'), lab: () => import('../lab/scene.js')
 }
 const ORDER = Object.keys(SCENES)
 // the thinkers: one file each, named after them
@@ -105,6 +105,8 @@ export class Stage {
     this.next = id; this.open = 0; this.told = false; this.linger = 0; this.wasOpen = false
     if (id) { this.make(id); this.keep(id); const n = this.after?.(id) ?? ORDER[ORDER.indexOf(id) + 1]; if (n) this.soon = n }
   }
+  // the next step of the same scene: it goes on from where it is
+  fresh() { this.open = 0; this.told = false; this.linger = 0; this.w.wasOpen = false }
   swap(s) {
     if (this.cur?.group) this.group.remove(this.cur.group)
     if (this.cur?.water) this.group.remove(this.cur.water)

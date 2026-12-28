@@ -2,7 +2,8 @@
 // The tone has two layers: a deep drone, felt in headphones, and a choir of that drone's own overtones,
 // high enough to carry through the small speaker of a phone. Every step lets different overtones through.
 const ROOT = { start: 55, faltet: 55, mojligheten: 58.27, blicken: 49, atomen: 55, materien: 61.74, livet: 65.41, varlden: 58.27, betraktaren: 49, du: 55, vaven: 61.74, gransen: 49, aterkomsten: 65.41, slutet: 65.41, 'ditt-falt': 55,
-  svaren: 55, hjarnan: 58.27, kvanterna: 49, illusionen: 61.74, gnistan: 65.41, helheten: 55, sjalen: 58.27, mottagaren: 49, oarna: 55, virveln: 61.74, lyktan: 65.41, skarmen: 58.27, cirkeln: 49 }
+  svaren: 55, hjarnan: 58.27, kvanterna: 49, illusionen: 61.74, gnistan: 65.41, helheten: 55, sjalen: 58.27, mottagaren: 49, oarna: 55, virveln: 61.74, lyktan: 65.41, skarmen: 58.27, cirkeln: 49,
+  utanfor: 55, apparaten: 58.27, ratten: 55, felet: 49, kontakten: 61.74, alla: 65.41 }
 const SCALE = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2, 3, 10 / 3, 4]
 
 // The overtones that can sing, and how much of each a step lets through. Then the name of its bell.
@@ -38,6 +39,17 @@ const CHOIR = {
   skarmen: [[.7, 0, .5, .6, .4, 0, .4, 0, 0], 'pluck'],
   cirkeln: [[1, .5, .6, .5, 0, .3, .3, .2, .1], 'globe'],
   samtalet: [[1, .5, .7, .6, .2, .4, .3, .1, .2], 'voice'],
+  utanfor: [[.8, 0, .6, .6, .4, 0, .4, .1, .2], 'light'],
+  apparaten: [[1, .3, .6, .5, 0, .3, .3, 0, .1], 'glass'],
+  ratten: [[.9, .5, .6, .4, 0, .3, .2, 0, 0], 'pluck'],
+  felet: [[.7, 0, .5, .2, .5, 0, 0, .3, 0], 'pluck'],
+  kontakten: [[1, .5, .7, .5, 0, .4, .3, 0, .1], 'voice'],
+  alla: [[1, .5, .7, .6, .3, .4, .4, .1, .3], 'globe'],
+  // the four stations on the dial: almost nothing, something odd, something clear, and everything at once
+  st0: [[.35, 0, 0, 0, 0, 0, 0, 0, 0], 'bowl'],
+  st1: [[.4, 0, .5, 0, .9, 0, 0, .7, 0], 'glass'],
+  st2: [[.9, .7, .7, .4, 0, .3, .2, 0, 0], 'pluck'],
+  st3: [[1, .8, .8, .8, .6, .6, .6, .4, .5], 'light'],
   // the thinkers keep the tone of their answer: clear and struck on one road, sung and a fourth higher on the other
   ut: [[.8, 0, .6, .6, .4, 0, .4, 0, .2], 'glass'],
   in: [[1, .5, .7, .4, 0, .4, .2, .15, 0], 'voice']
@@ -93,6 +105,8 @@ export class Sound {
     const ns = x.createBufferSource(); ns.buffer = nb; ns.loop = true; ns.start()
     this.windF = x.createBiquadFilter(); this.windF.type = 'bandpass'; this.windF.frequency.value = 320; this.windF.Q.value = .7
     this.wind = gain(0); const wg = gain(.07); ns.connect(this.windF).connect(this.wind).connect(wg); wg.connect(this.out); wg.connect(this.rev)
+    // the noise between two stations
+    this.snowF = x.createBiquadFilter(); this.snowF.type = 'bandpass'; this.snowF.frequency.value = 2400; this.snowF.Q.value = .8; this.snow = gain(0); ns.connect(this.snowF).connect(this.snow).connect(this.out)
 
     this.voice(this.id, .05)
     this.out.gain.setTargetAtTime(this.muted ? 0 : .8, t, 1.6)
@@ -125,6 +139,11 @@ export class Sound {
   star(j) { this.bell(SCALE[(j * 2) % 11] * 4, .03) }
   card(j) { this.bell(SCALE[(j * 2) % 7] * 4, .022) }
   bloom() { [0, 2, 3, 5, 7].forEach((s, i) => this.bell(SCALE[s] * 4, .05 - i * .006, i * .11)) }
+  static(k, v) {
+    if (!this.ctx || (!k && !this.hiss)) return
+    const t = this.ctx.currentTime; if (k && t - (this.st ?? 0) < .04) return; this.st = t; this.hiss = k > .002 ? k : 0
+    this.snow.gain.setTargetAtTime(this.hiss * .05, t, .05); this.snowF.frequency.setTargetAtTime(1300 + 900 * v + 500 * Math.sin(t * 7), t, .06)
+  }
   // l: how much has taken form. att: is someone looking. ob: observing, or on the way. near, vel: the passage. x: where the gaze is, -1..1.
   level(l, att, ob, near = 0, vel = 0, x = 0) {
     if (!this.ctx) return
