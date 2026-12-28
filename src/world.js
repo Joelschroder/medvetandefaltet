@@ -10,6 +10,7 @@ import { makeLight } from './light.js'
 import { BUILD } from './forms/index.js'
 import { CHAPTERS } from './journey.js'
 import { Stage } from './answers/stage.js'
+import { Paths } from './thinkers/paths.js'
 
 const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt)
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
@@ -60,9 +61,10 @@ export class World {
     this.ptr = { x: 0, y: 0, down: false, seen: false, px: 0, py: 0 }
     this.idle = 0; this.touched = false; this.fade = 0; this.fadeT = 0; this.shift = [0, .08]
     this.ray = new THREE.Raycaster(); this.gaze = new THREE.Vector3(); this.on = {}
-    this.v1 = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.m1 = new THREE.Matrix4()
+    this.tmpC = new THREE.Color(); this.v1 = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.m1 = new THREE.Matrix4()
     this.dpr = 1; this.queue = Promise.resolve()
     this.stage = new Stage(this) // the twelve answers
+    this.paths = new Paths(this) // and the roads that lead on from them
     this.given = {}; this.lx = 0; this.ly = 0 // seconds of attention given to each step; how the phone is leaning
   }
 
@@ -94,7 +96,7 @@ export class World {
     this.i = i; this.ch = CHAPTERS[i]; this.chT = 0; this.idle = 0; this.touched = false
     this.deep = false; this.doubt = false; this.peak = 0; this.returned = false
     this.stage.want(this.ch.answer ? this.ch.id : null)
-    this.palT = parse(this.ch.pal)
+    this.palT = parse(this.ch.pal); this.palO = this.ch.answer && this.ch.pal2 ? parse(this.ch.pal2) : null
     this.want(this.ch.form ?? this.ch.montage?.[0] ?? null)
     this.mon = this.ch.montage ? { k: 0, t: 0, done: false } : null
   }
@@ -232,6 +234,7 @@ export class World {
     stage.update(dt, { ch, looking, auto, field: st.sea < .06 && st.pres < .04 && st.tunnel < .05 && st.slit < .1 }); parts.mesh.visible = !stage.cur
     if (stage.settled && !this.wasOpen && !this.doubt) { this.on.settled?.(!auto); if (!auto) this.learned = true; this.ripple(0, 0, .8) }
     this.wasOpen = stage.settled
+    this.paths.update(dt)
     S.uLevel.value = aw.level
     if (f?.solid) f.solid.visible = aw.level > .004
 
@@ -253,11 +256,11 @@ export class World {
     P.uPin.value = f?.solidFade ? 1 : .85
     this.slit.u.uOn.value = st.slit; this.slit.u.uObserve.value = st.observe; this.slit.group.visible = st.slit > .01
     this.slit.group.position.y = -(1 - smooth(st.slit * 1.05)) * 2
-    this.glow.position.copy(this.gaze); this.glow.quaternion.copy(this.cam.quaternion); this.glow.scale.setScalar(.7 + 1.1 * smooth(st.hold / 3)); this.glow.material.uniforms.uA.value = st.att * (1 - .8 * smooth((aw.level - .6) / .4)) * (seaFirst && !ch.slit ? .5 : 1) * (1 - st.tunnel) * (ch.answer ? .5 : 1); this.glow.visible = st.att > .01
+    this.glow.position.copy(this.gaze); this.glow.quaternion.copy(this.cam.quaternion); this.glow.scale.setScalar(.7 + 1.1 * smooth(st.hold / 3)); this.glow.material.uniforms.uA.value = (stage.cur?.quiet ? 1 - stage.o : 1) * st.att * (1 - .8 * smooth((aw.level - .6) / .4)) * (seaFirst && !ch.slit ? .5 : 1) * (1 - st.tunnel) * (ch.answer ? .5 : 1); this.glow.visible = st.att > .01
 
     // ---- palette
-    const p = this.pal, q = this.palT, kc = 1 - Math.exp(-dt * (this.mon?.done ? .55 : 1.2))
-    for (const n of COLS) p[n].lerp(q[n], kc); for (const n of NUMS) p[n] += (q[n] - p[n]) * kc
+    const p = this.pal, q = this.palT, kc = 1 - Math.exp(-dt * (this.mon?.done ? .55 : 1.2)), O = this.palO, ok = O ? stage.o : 0 // some skies change as the answer opens
+    for (const n of COLS) p[n].lerp(ok ? this.tmpC.copy(q[n]).lerp(O[n], ok) : q[n], kc); for (const n of NUMS) p[n] += (q[n] + (ok ? (O[n] - q[n]) * ok : 0) - p[n]) * kc
     S.uSwell.value = p.swell; S.uStars.value = p.stars; S.sky.uGlow.value = p.glow * (1 + .06 * Math.sin(this.t * .5))
     const su = this.sea.material.uniforms; su.uDeep.value.copy(p.deep); su.uLine.value.copy(p.line); su.uLines.value = p.lines; su.uObjCol.value.copy(p.obj)
     su.uObj.value.set(0, 0, 0, (.10 + .5 * there) * (1 - st.sea)); su.uSlit.value = st.slit; su.uObserve.value = st.observe; su.uCam.value.set(this.cam.position.x * .6, this.cam.position.z * .6)

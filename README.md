@@ -33,6 +33,29 @@ Alla svar berättas med samma medel: samma människa och samma ljus. Det enda so
 | | Skärmen | Gränssnittsteorin (Hoffman) |
 | | Cirkeln | Det deltagande universum (Wheeler) |
 
+### Två vägar från varje svar
+
+När ett svar har visat sig växer två ljusspår ut från det, och varje spår slutar i en stjärna med ett namn. Den blå leder till någon som sökte genom forskning eller filosofi, den gyllene till någon som sökte genom andlighet eller poesi. Varje bild bygger på något de själva berättade.
+
+| Svar | Forskning | Andligt |
+| --- | --- | --- |
+| Hjärnan | Cajal: nervceller som fjärilar | Dickinson: himlen ryms i huvudet |
+| Kvanterna | Penrose: golvet som aldrig upprepas | Bohm: bläcket som kommer tillbaka |
+| Illusionen | Blackmore: lampan i kylskåpet | Nagasena: vagnen som bara är delar |
+| Gnistan | Fechner: blommorna som lyste | Hildegard: världshjulet av eld |
+| Helheten | Massimini: ekot i hjärnan | Fazang: lampan mellan tio speglar |
+| Själen | Avicenna: den svävande människan | Teresa: slottet av kristall |
+| Mottagaren | James: kupolen av färgat glas | Blake: springan i grottan |
+| Öarna | Jung: växten och rotstocken | Tagore: pulsen genom gräs och hav |
+| Virveln | Schopenhauer: regnbågen över forsen | Shankara: rymden i krukan |
+| Lyktan | Schrödinger: två toppar, samma berg | Eckhart: ögat som ser och blir sett |
+| Skärmen | Uexküll: ängen full av såpbubblor | Zhuangzi: fjärilen som drömmer |
+| Cirkeln | Sagan: stjärnstoffet som ser tillbaka | Ibn Arabi: spegeln som putsas |
+
+Sist kommer **Samtalet**. Där sitter alla tjugofyra i en ring på vattnet, från Zhuangzi till Massimini. Rör vid en av dem så lyser trådarna till de andra. En hel tråd betyder att de läste eller träffade varandra, eller läste samma skrifter. En prickad tråd betyder att tankarna liknar varandra.
+
+Webbläsarens bakåtknapp tar dig tillbaka från en sidoväg till där du kom ifrån.
+
 Bilderna är liknelser, inte mätningar. Citat och siffror är kontrollerade mot sökutdrag ur källorna, inte mot hela texterna.
 
 ## Köra lokalt
@@ -65,6 +88,11 @@ GitHub Pages för ett privat repo kräver en betald GitHub-plan. Annars behöver
 | `src/answers/cards.js` | Svarens kort, med källor. |
 | `src/answers/stage.js` | Scenen som svaren spelas på. Den lånar havet, himlen och partiklarna av resan. |
 | `src/answers/*.js` | En fil per svar. Överst i varje fil står vad bilden visar, stängd, öppen och under invändningen. |
+| `src/thinkers/list.js` | De tjugofyra tänkarna, Samtalet och trådarna mellan dem. |
+| `src/thinkers/cards.js` | Tänkarnas kort, med källor. |
+| `src/thinkers/paths.js` | Vägskälet: de två ljusspåren och stjärnorna. |
+| `src/thinkers/meeting.js` | Ringen i Samtalet. |
+| `src/thinkers/scenes/*.js` | En fil per tänkare. Överst står liknelsen och vad som händer när man håller. |
 | `src/forms/` | Atom, kristall, lotus, DNA, jorden, öga, människa, galax och väv. |
 | `src/audio.js` | Ljudet, helt syntetiserat: en djup grundton och en kör av dess övertoner. `CHOIR` bestämmer vilka övertoner och vilken klocka varje steg har. |
 | `src/keepsake.js` | Ritar bilden Ditt fält. |

@@ -15,9 +15,11 @@ const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x
 const SCENES = {
   svaren: () => import('./question.js'), hjarnan: () => import('./brain.js'), kvanterna: () => import('./quanta.js'), illusionen: () => import('./illusion.js'),
   gnistan: () => import('./spark.js'), helheten: () => import('./whole.js'), sjalen: () => import('./soul.js'), mottagaren: () => import('./receiver.js'),
-  oarna: () => import('./isles.js'), virveln: () => import('./whirl.js'), lyktan: () => import('./lantern.js'), skarmen: () => import('./screen.js'), cirkeln: () => import('./circle.js')
+  oarna: () => import('./isles.js'), virveln: () => import('./whirl.js'), lyktan: () => import('./lantern.js'), skarmen: () => import('./screen.js'), cirkeln: () => import('./circle.js'), samtalet: () => import('../thinkers/meeting.js')
 }
 const ORDER = Object.keys(SCENES)
+// the thinkers: one file each, named after them
+for (const [p, load] of Object.entries(import.meta.glob('../thinkers/scenes/*.js'))) SCENES[p.match(/(\w+)\.js$/)[1]] = load
 
 export class Stage {
   constructor(world) {
@@ -70,7 +72,7 @@ export class Stage {
         uniform vec3 uKey,uKeyCol,uEye; uniform vec4 uGaze; uniform mat3 uRot; uniform float uTime,uPres,uOpen,uDoubt,uAtt,uFieldAmp,uScale,uMax,uMirror,uFade;
         varying vec4 vC; varying float vHard;
         ${FIELD}
-        vec3 P,C; float S,O,K;
+        vec3 P,C; float S,O,K,M=1.; // M: how much is left of the motes in the air
         mat2 rot2(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }
         ${s.glsl ?? 'void scene(){}'}
         void main(){
@@ -85,7 +87,7 @@ export class Stage {
           vec3 c=mix(fc*fb*uFieldAmp,C,pr)+uAccent*pr*(1.-pr)*1.2;
           c+=uAccent*uGaze.w*.12*exp(-dot(p-uGaze.xyz,p-uGaze.xyz)*7.)*(1.-pr);
           float size=mix(.0105,S,pr)*(.6+.8*aSeed.z);
-          size=mix(size,.07+.06*aSeed.x,bok); c*=1.-(.93+.04*uPres)*bok;
+          size=mix(size,.07+.06*aSeed.x,bok); c*=(1.-(.93+.04*uPres)*bok)*mix(1.,M,bok);
           float px=size*uScale/max(dist,.05), a=1.; if(px<1.6){ a=px/1.6; a*=a; px=1.6; }
           a*=smoothstep(uFade,uFade+.95,dist);
           if(a<.004||dot(c,c)+O<1e-7){ gl_Position=vec4(2.,2.,2.,1.); }
@@ -101,7 +103,7 @@ export class Stage {
   want(id) {
     if (id === this.id) return
     this.next = id; this.open = 0; this.told = false; this.linger = 0; this.wasOpen = false
-    if (id) { this.make(id); this.keep(id); const n = ORDER[ORDER.indexOf(id) + 1]; if (n) this.soon = n }
+    if (id) { this.make(id); this.keep(id); const n = this.after?.(id) ?? ORDER[ORDER.indexOf(id) + 1]; if (n) this.soon = n }
   }
   swap(s) {
     if (this.cur?.group) this.group.remove(this.cur.group)

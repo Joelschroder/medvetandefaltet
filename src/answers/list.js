@@ -2,7 +2,7 @@
 // Every answer is told with the same means: the same person, the same light. Only where the light comes from changes.
 // text2 is what the words turn into once you have held. school is what the idea is usually called, short is the idea in one line.
 // cam as in the journey. cam2: where the camera goes while the answer opens. hold: seconds to open. doubtAt: how open it stands while the objection is told.
-const P = (o) => ({ top: '#01030a', mid: '#050d22', hor: '#6b93e0', glow: .7, deep: '#02060f', line: '#6fa3f5', a: '#2f6bd8', b: '#a9d0ff', acc: '#ffb35e', obj: '#5d8fe6', key: '#fff0dc', swell: .08, lines: 1, stars: 0, expo: 1, lift: 0, ...o })
+export const P = (o) => ({ top: '#01030a', mid: '#050d22', hor: '#6b93e0', glow: .7, deep: '#02060f', line: '#6fa3f5', a: '#2f6bd8', b: '#a9d0ff', acc: '#ffb35e', obj: '#5d8fe6', key: '#fff0dc', swell: .08, lines: 1, stars: 0, expo: 1, lift: 0, ...o })
 
 export const QUESTION = {
   id: 'svaren', title: 'Var finns medvetandet?', text: 'Samma ljus, tolv svar. Rör vid en stjärna.', answer: 1, ask: 1, cam: [6.3, .05, 0, .02], fit: 1.62,

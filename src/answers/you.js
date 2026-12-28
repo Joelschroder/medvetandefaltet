@@ -12,15 +12,16 @@ const VS = /* glsl */`varying vec3 vN,vW,vO; void main(){ vec4 q=vec4(position,1
 export function makeYou(geo, S, u, { solid = 1, instances = 0, local = 0 } = {}) {
   const v = x => ({ value: x })
   const un = {
-    uTime: S.uTime, uKey: S.uKey, uKeyCol: S.uKeyCol, uEdge: S.uEdge, uPres: u.uPres, uSolid: v(solid), uShow: v(1),
+    uTime: S.uTime, uKey: S.uKey, uKeyCol: S.uKeyCol, uEdge: S.uEdge, uPres: u.uPres, uSolid: v(solid), uShow: v(1), uCut: v(-99),
     uIn: v(new THREE.Vector4(0, .7, 0, .3)), uInC: v(new THREE.Vector3()), uOut: v(new THREE.Vector3(0, 3, 0)), uOutC: v(new THREE.Vector3()),
     uRim: v(new THREE.Color('#8fb4ff')), uBody: v(new THREE.Color('#1a2440'))
   }
   const m = new Shader({
     uniforms: un, transparent: true, depthWrite: solid > .5, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: VS,
-    fragmentShader: NOISE + /* glsl */`varying vec3 vN,vW,vO; uniform float uTime,uPres,uSolid,uShow; uniform vec3 uKey,uKeyCol,uEdge,uInC,uOut,uOutC,uRim,uBody; uniform vec4 uIn;
+    fragmentShader: NOISE + /* glsl */`varying vec3 vN,vW,vO; uniform float uTime,uPres,uSolid,uShow,uCut; uniform vec3 uKey,uKeyCol,uEdge,uInC,uOut,uOutC,uRim,uBody; uniform vec4 uIn;
       void main(){
+        if(vW.y<uCut) discard; // what is under the water stays out of the mirror
         // it gathers out of nothing, with a burning edge
         float n=vnoise(vO*9.)*.6+vnoise(vO*26.)*.4, x=smoothstep(.25,1.,uPres)*uShow*1.25-n*.95-.12; if(x<0.) discard; float edge=1.-smoothstep(0.,.14,x);
         vec3 V=normalize(cameraPosition-vW), N=normalize(vN); float nv=abs(dot(N,V)), fr=pow(1.-nv,3.2);

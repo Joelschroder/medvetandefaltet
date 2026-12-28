@@ -7,8 +7,9 @@ import { pair, set, ball, noise, clamp, step, breathe, rng, TAU } from './kit.js
 // The objection leaves every spark at work and puts out the light. That is the whole riddle.
 const H0 = [0, .72, -.02], SC = 3, UP = .10
 
-export async function build({ N, S, u, fig }) {
-  const [A, B] = pair(N), R = rng(5), c0 = [0, .748, -.036], rad = [.143, .128, .186]
+// the brain as a shape: a point on the folded surface for every direction, and long arcs through the white matter
+export function brainShape() {
+  const R = rng(5), c0 = [0, .748, -.036], rad = [.143, .128, .186]
   // folds: ridged noise, bent by more noise, so the valleys wander the way they do on a real cortex
   const fold = (x, y, z) => { const w = noise(x * 2.2 + 9, y * 2.2, z * 2.2) * 2.6; return Math.abs(noise(x * 3.6 + w, y * 3.6 - w, z * 3.6 + 4) * 2 - 1) }
   const cortex = (d) => {
@@ -28,6 +29,11 @@ export async function build({ N, S, u, fig }) {
     return { p, q, a: pull(p), b: pull(q), h: R() }
   })
   const bez = (f, t) => { const s = 1 - t; return [0, 1, 2].map(i => s * s * s * f.p[i] + 3 * s * s * t * f.a[i] + 3 * s * t * t * f.b[i] + t * t * t * f.q[i]) }
+  return { cortex, from, fibres, bez }
+}
+
+export async function build({ N, S, u, fig }) {
+  const [A, B] = pair(N), { cortex, from, fibres, bez } = brainShape()
   for (let i = 0; i < N; i++) {
     if (!(i & 1023)) await breathe()
     const k = Math.random()
@@ -37,7 +43,7 @@ export async function build({ N, S, u, fig }) {
     else { const t = Math.random(), a = Math.random() * TAU, r = .024 - .009 * t; const p = [Math.cos(a) * r, .672 - .30 * t, -.082 - .035 * t + Math.sin(a) * r]; set(A, i, ...p, t); set(B, i, Math.floor(a * 8) / 50, 1, .5, .55 + t * .4) }
   }
   const group = new THREE.Group(), you = makeYou(fig.geo, S, u, { solid: 0 }), U = you.u
-  you.scale.setScalar(SC * 1.12); you.position.set(0, -H0[1] * SC + UP - .06 * SC, -H0[2] * SC); group.add(you)
+  you.scale.setScalar(SC * 1.12); you.position.set(0, -H0[1] * SC + UP - .06 * SC, -H0[2] * SC); U.uCut.value = -1.48; group.add(you)
   const glass = U.uRim.value.clone(), cold = new THREE.Color('#5a78b8')
   return {
     A, B, group, turn: 0,

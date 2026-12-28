@@ -31,7 +31,7 @@ h1,.name{font-weight:250;font-size:clamp(44px,12.4vw,104px);line-height:.98;lett
 h2{font-weight:280;font-size:clamp(38px,10.2vw,64px);line-height:1.02;letter-spacing:-.015em}
 #copy p{margin-top:9px;font-size:clamp(19px,5vw,23px);line-height:1.32;font-weight:400;color:var(--dim);text-wrap:balance}
 .free h2{font-size:clamp(30px,8vw,50px);padding-bottom:12px}
-[data-ch=svaren] h2{font-size:clamp(34px,8.8vw,58px);max-width:8em}[data-ch=svaren] #text{min-height:2.7em;transition:opacity .22s}#text.swap{opacity:0}#text b{display:block;font-weight:460;color:#ffd3a1}
+[data-ch=svaren] h2{font-size:clamp(34px,8.8vw,58px);max-width:8em}[data-ch=samtalet] h2{font-size:clamp(32px,8vw,54px)}[data-ch=svaren] #text,[data-ch=samtalet] #text{min-height:2.7em;transition:opacity .22s}#text.swap{opacity:0}#text b{display:block;font-weight:460;color:#ffd3a1}
 nav{display:flex;align-items:center;gap:4px}
 #back{width:44px;height:64px;display:grid;place-items:center;color:var(--dim)}#back svg{width:24px}
 #next{position:relative;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(200,215,255,.08);transition:background .4s,transform .3s var(--ease),box-shadow 1s}
@@ -40,7 +40,7 @@ nav{display:flex;align-items:center;gap:4px}
 #next #seg{stroke:#fff;stroke-width:3;stroke-linecap:butt;stroke-dasharray:2.8 .2 3.8 .2 1.8 .2 2.8 .2;stroke-dashoffset:-.1}
 #next #ring{stroke:#ffd3a1;stroke-width:2.2;stroke-dasharray:12;stroke-dashoffset:12;transition:stroke-dashoffset 1.4s var(--ease)}
 #next .a,#next .o{width:26px}#next .o,.wrap #next .a{display:none}.wrap #next .o{display:block}
-.answer #next #seg{stroke-dasharray:2.8 .2 1.8 .2 1.8 .2 4.8 .2}
+.answer #next #seg{stroke-dasharray:2.57 .2 1.65 .2 1.65 .2 4.42 .2 .71 .2}
 .done:not(.free) #next{background:rgba(255,205,150,.2);box-shadow:0 0 34px rgba(255,190,120,.34)}
 
 #pick{display:none;grid-column:1/-1;pointer-events:auto;gap:8px;overflow-x:auto;scrollbar-width:none;margin:2px calc(-1*var(--r)) 0 calc(-1*var(--l));padding:2px var(--r) 2px var(--l);touch-action:pan-x}
@@ -58,6 +58,17 @@ nav{display:flex;align-items:center;gap:4px}
 #hint i+i{animation-delay:1.3s}
 #hint b{position:absolute;transform:translate(-50%,-50%);font-weight:480;font-size:20px;color:#fff3e2;text-shadow:0 0 14px #000,0 0 5px rgba(0,0,0,.8)}
 @keyframes pulse{0%{transform:scale(1.55);opacity:0}45%{opacity:.95}100%{transform:scale(.62);opacity:0}}
+
+/* the fork: two names under two stars */
+#paths button{position:absolute;transform:translate(-50%,-30px);min-width:104px;padding:52px 8px 10px;text-align:center;line-height:1.15;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+#paths button::before{content:'';position:absolute;inset:38px -12px -8px;z-index:-1;background:radial-gradient(closest-side,rgba(3,4,16,.62),rgba(3,4,16,.40) 55%,transparent)}
+#paths.in button{opacity:1;visibility:visible;transition:opacity 1.2s}
+#paths b{display:block;font-size:19px;font-weight:430;text-shadow:0 0 12px rgba(0,0,10,.9),0 0 3px rgba(0,0,10,.8)}
+#paths small{display:block;margin-top:2px;font-size:16px;color:#a4c8ff;text-shadow:0 0 10px rgba(0,0,10,.95),0 0 3px rgba(0,0,10,.8)}#paths button+button small{color:#ffd08c}
+#paths button:hover b{text-decoration:underline;text-decoration-color:rgba(243,241,236,.5);text-underline-offset:4px}
+#copy #kick{margin:0 0 5px;font-size:17px;font-weight:460;line-height:1.25}
+.key{display:flex;gap:22px;color:var(--dim)}.key span{display:flex;align-items:center}
+.row i,.key i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--k);margin-right:11px;vertical-align:.12em}.row span i+*{margin:0}
 
 /* the deeper level */
 #copy{pointer-events:auto;touch-action:none;justify-self:start}
@@ -142,3 +153,4 @@ dialog::backdrop{background:rgba(1,2,8,.45)}dialog[open]{animation:rise .6s var(
 @media(min-aspect-ratio:1/1) and (max-height:480px){.deep #cards{padding-block:calc(50vh - 50px);-webkit-mask:linear-gradient(#000 calc(100% - 96px),transparent calc(100% - 66px));mask:linear-gradient(#000 calc(100% - 96px),transparent calc(100% - 66px))}.card h3,.card blockquote{font-size:21px}.card p{font-size:17px}}
 @media(min-aspect-ratio:1/1) and (max-height:520px){#keep{flex-direction:row;justify-content:center;gap:30px;padding:22px 70px 22px 30px}#pic{width:auto;height:calc(var(--dh) - 44px)}#keep p{max-width:13em}}
 @media(prefers-reduced-motion:reduce){#hint i{animation-duration:5s}dialog[open],.deep #cards,#begin.more{animation:none}}
+@media(min-width:760px){[data-ch=samtalet] #text{max-width:13em}}

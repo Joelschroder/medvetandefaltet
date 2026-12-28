@@ -36,7 +36,11 @@ const CHOIR = {
   virveln: [[1, .3, .6, .5, .3, 0, .2, 0, 0], 'bowl'],
   lyktan: [[.9, .6, .5, .5, 0, .4, 0, 0, .2], 'voice'],
   skarmen: [[.7, 0, .5, .6, .4, 0, .4, 0, 0], 'pluck'],
-  cirkeln: [[1, .5, .6, .5, 0, .3, .3, .2, .1], 'globe']
+  cirkeln: [[1, .5, .6, .5, 0, .3, .3, .2, .1], 'globe'],
+  samtalet: [[1, .5, .7, .6, .2, .4, .3, .1, .2], 'voice'],
+  // the thinkers keep the tone of their answer: clear and struck on one road, sung and a fourth higher on the other
+  ut: [[.8, 0, .6, .6, .4, 0, .4, 0, .2], 'glass'],
+  in: [[1, .5, .7, .4, 0, .4, .2, .15, 0], 'voice']
 }
 // How a struck note sounds. p: [partial, loudness, seconds]. a: attack. o: register. echo: seconds between repeats.
 const BELL = {
@@ -98,13 +102,13 @@ export class Sound {
   mute(m) { this.muted = m; try { localStorage.setItem('mf-muted', m ? '1' : '0') } catch {} this.out?.gain.setTargetAtTime(m ? 0 : .8, this.ctx.currentTime, .25) }
   // which overtones sing, and which bell rings
   voice(id, c = 1.1) {
-    const [w, bell] = CHOIR[id] ?? CHOIR.start; this.id = id; this.timbre = BELL[bell]
+    const [w, bell] = CHOIR[id] ?? CHOIR[this.side] ?? CHOIR.start; this.id = id; this.timbre = BELL[bell]
     if (!this.ctx) return
     const t = this.ctx.currentTime
     this.sing.forEach(([, h, a], i) => a.gain.setTargetAtTime(w[i] * .038 / Math.sqrt(h / 4), t, c))
   }
   chapter(i, c) {
-    this.root = ROOT[c?.id] ?? 55; this.voice(c?.id ?? 'start'); if (!this.ctx) return
+    this.root = ROOT[c?.id] ?? (ROOT[c?.of] ?? 55) * (c?.side === 'in' ? 4 / 3 : 1); this.side = c?.side; this.voice(c?.id ?? 'start'); if (!this.ctx) return
     const t = this.ctx.currentTime
     for (const [o, m] of [...this.osc, ...this.shO, ...this.sing, ...this.glowO]) o.frequency.setTargetAtTime(this.root * m, t, 1.3)
     this.bell(SCALE[(i * 3) % 6] * 4, .05, 0); this.bell(SCALE[(i * 3 + 2) % 6] * 4, .03, .22)
