@@ -18,8 +18,8 @@ const SCENES = {
   oarna: () => import('./isles.js'), virveln: () => import('./whirl.js'), lyktan: () => import('./lantern.js'), skarmen: () => import('./screen.js'), cirkeln: () => import('./circle.js'), samtalet: () => import('../thinkers/meeting.js'), lab: () => import('../lab/scene.js')
 }
 const ORDER = Object.keys(SCENES)
-// the thinkers: one file each, named after them
-for (const [p, load] of Object.entries(import.meta.glob('../thinkers/scenes/*.js'))) SCENES[p.match(/(\w+)\.js$/)[1]] = load
+// the thinkers and the places by the way: one file each, named after them
+for (const [p, load] of Object.entries(import.meta.glob(['../thinkers/scenes/*.js', '../dimensions/scenes/*.js']))) SCENES[p.match(/(\w+)\.js$/)[1]] = load
 
 export class Stage {
   constructor(world) {
@@ -131,7 +131,7 @@ export class Stage {
     // ---- the answer opens while you hold, stays a while, and closes again
     const T = ch.hold ?? 3.2, awake = on && this.pres > .5
     if (awake && w.doubt) { const to = ch.doubtAt ?? 1; this.open += Math.sign(to - this.open) * Math.min(Math.abs(to - this.open), dt / T * 1.4) }
-    else if (awake && looking) { this.open = Math.min(1, this.open + dt / T * (auto ? .8 : 1)); this.linger = this.open > .9 ? 3.6 : .5 }
+    else if (awake && looking) { this.open = Math.min(1, this.open + dt / T * (auto ? .8 : 1)); this.linger = this.open > .9 ? ch.linger ?? 3.6 : .5 }
     else if ((this.linger -= dt) < 0) this.open = Math.max(0, this.open - dt / (T * 1.15))
     this.o = smooth(this.open)
     this.told = this.open > (this.told ? .3 : .66)

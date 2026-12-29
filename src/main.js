@@ -5,7 +5,8 @@ import { DEPTH, KIND, PLURAL } from './depth.js'
 import { Sound } from './audio.js'
 import { drawField } from './keepsake.js'
 import { FAMILIES } from './answers/list.js'
-import { THINKERS, THREADS, SIDES, roads } from './thinkers/list.js'
+import { THINKERS, THREADS, SIDES } from './thinkers/list.js'
+import { PLACES, DIMENSIONS } from './dimensions/list.js'
 import { LAB, DIAL, HISS } from './lab/list.js'
 
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search)
@@ -18,20 +19,22 @@ if (world) boot()
 
 function boot() {
   const sound = new Sound()
-  let i = -1, textKey = ''
+  let called = 0, i = -1, textKey = ''
   const title = $('#title'), text = $('#text'), kick = $('#kick'), copy = $('#copy'), next = $('#next'), back = $('#back'), hint = $('#hint'), pick = $('#pick'), ring = $('#ring')
-  const at = id => CHAPTERS.findIndex(c => c.id === id), last = at('ditt-falt'), ASK = at('svaren'), LAST = at('samtalet'), TRY = at(LAB[0].id), steps = at('aterkomsten'), JOURNEY = PARTS.flatMap(p => p[1])
+  const at = id => CHAPTERS.findIndex(c => c.id === id), last = at('ditt-falt'), ASK = at('svaren'), LAST = at('samtalet'), TRY = at(LAB[0].id), LABEND = at(LAB.at(-1).id), steps = at('aterkomsten'), JOURNEY = PARTS.flatMap(p => p[1])
   const buzz = ms => { if (!still) try { navigator.vibrate?.(ms) } catch {} } // a small tick in the hand, where the phone can
   try { world.given = JSON.parse(sessionStorage.getItem('mf-given')) ?? {} } catch {}
   // two tracks: the journey, and beside it the question with its twelve answers. From each answer two roads lead on, to the thinkers, and at the end they all meet.
   // and a third, short one: the field and you, which ends at the question
+  // the journey itself has four crossroads. Their places are side steps: from the last of the two you walk on where you left the journey.
   let from = 0, before = 0 // where you were when you went to the question, and to the field
-  const aside = n => n >= ASK && n < TRY, near = n => n >= TRY
+  const aside = n => n >= ASK && n < TRY, near = n => !!CHAPTERS[n].lab
+  const roads = id => [...THINKERS, ...PLACES].filter(t => t.of === id)
   const other = c => roads(c.of).find(t => t.id !== c.id)
-  const forth = n => { const c = CHAPTERS[n]; return n === last ? 0 : n === LAST || n === CHAPTERS.length - 1 ? ASK : c.thinker ? c.side === 'ut' ? at(other(c).id) : at(c.of) + 1 : n + 1 }
-  const home = n => n === ASK ? from : n === TRY ? before : CHAPTERS[n].thinker ? at(via === 'samtalet' ? via : CHAPTERS[n].of) : n - 1
+  const forth = n => { const c = CHAPTERS[n]; return n === last ? 0 : n === LAST || n === LABEND ? ASK : c.side ? c.side === 'ut' ? at(other(c).id) : at(c.of) + 1 : n + 1 }
+  const home = n => n === ASK ? from : n === TRY ? before : CHAPTERS[n].side ? at(via === 'samtalet' && CHAPTERS[n].thinker ? via : CHAPTERS[n].of) : n - 1
   let via = '' // did you come here from the ring?
-  world.stage.after = id => { if (id === 'lab') return 'svaren'; const n = at(id); return n >= ASK ? CHAPTERS[forth(n)].id : null } // what to build next, while you look
+  world.stage.after = id => { if (id === 'lab') return 'svaren'; const c = CHAPTERS[forth(at(id))]; return !!c.answer && (c.scene ?? c.id) } // what to build next, while you look
   const cards = $('#cards'), bars = $('#bars'), up = $('#up')
 
   // ---- size and adaptive resolution
@@ -50,15 +53,15 @@ function boot() {
     // stepping back out of one track is not a new way into the other
     if (aside(n) && !aside(i) && !(i === TRY && n === before)) from = Math.max(0, i)
     if (near(n) && !near(i) && !(i === ASK && n === from)) before = Math.max(0, i)
-    if (!CHAPTERS[n].thinker) via = CHAPTERS[n].id
-    i = n; const c = CHAPTERS[i], a = c.lab ? -1 : (c.of ? at(c.of) : i) - ASK
+    if (!CHAPTERS[n].side) via = CHAPTERS[n].id
+    i = n; const c = CHAPTERS[i], a = c.lab || c.place ? -1 : (c.of ? at(c.of) : i) - ASK
     world.go(i); sound.chapter(i, c)
-    body.dataset.ch = c.id; body.classList.toggle('start', i === 0); body.classList.toggle('free', !!c.free); body.classList.toggle('answer', a >= 0); body.classList.toggle('lab', !!c.lab); body.classList.toggle('wrap', i === last || i === LAST); body.classList.toggle('end', !!c.end); body.classList.remove('done')
+    body.dataset.ch = c.id; body.classList.toggle('start', i === 0); body.classList.toggle('free', !!c.free); body.classList.toggle('answer', a >= 0); body.classList.toggle('lab', !!c.lab); body.classList.toggle('place', !!c.place); body.classList.toggle('wrap', i === last || i === LAST); body.classList.toggle('end', !!c.end); body.classList.remove('done')
     if (i && !c.end) say(c.title, c.text, c.id); else { clearTimeout(say.t); textKey = ''; copy.classList.remove('in') }
     seen = false; if (c.end) finish()
     fork(c)
     try { sessionStorage.setItem('mf-given', JSON.stringify(world.given)) } catch {}
-    ring.style.strokeDashoffset = 12 * (1 - Math.min(1, c.lab ? (c.step + 1) / LAB.length : a >= 0 ? a / (LAST - ASK) : i / steps))
+    ring.style.strokeDashoffset = 12 * (1 - Math.min(1, c.lab ? (c.step + 1) / LAB.length : a >= 0 ? a / (LAST - ASK) : (c.place ? at(c.of) : i) / steps))
     shut(true); $('#deep').hidden = !DEPTH[c.id]; const but = $('#but'); but.hidden = c.id !== 'svaren' && !DEPTH[c.id]?.some(d => c.answer && d.k === 'kritik'); but.textContent = c.id === 'svaren' ? 'Samtalet' : 'Invändningen'
     back.hidden = i === 0; next.setAttribute('aria-label', i === last ? 'Börja om' : i === LAST ? 'Tillbaka till frågan' : 'Vidare')
     $('#try').hidden = c.id !== 'mottagaren'; dial.hidden = !c.dial; heard = 2
@@ -87,9 +90,9 @@ function boot() {
   const paths = $('#paths'), taken = new Set(), sign = [...paths.children]
   let forked = false
   function fork(c) {
-    const two = c.thinker ? [c.side === 'ut' ? null : other(c), c.side === 'in' ? null : other(c)] : c.answer && !c.ask && !c.lab ? roads(c.id) : [null, null]
+    const two = c.side ? [c.side === 'ut' ? null : other(c), c.side === 'in' ? null : other(c)] : roads(c.id).length ? roads(c.id) : [null, null]
     world.paths.set(two.map(Boolean)); forked = taken.has(c.of ?? c.id); paths.classList.remove('in')
-    clearTimeout(fork.t); fork.t = setTimeout(() => sign.forEach((b, k) => { const t = two[k]; b.hidden = !t; if (t) { b.dataset.go = t.id; b.innerHTML = `<b>${t.title}</b><small>${SIDES[t.side][0]}</small>`; b.setAttribute('aria-label', `${t.title}. ${SIDES[t.side][0]}. ${t.short}`) } }), 500)
+    clearTimeout(fork.t); fork.t = setTimeout(() => sign.forEach((b, k) => { const t = two[k]; b.hidden = !t; if (t) { b.dataset.go = t.id; const s = t.sign ?? SIDES[t.side][0]; b.innerHTML = `<b>${t.title}</b><small>${s}</small>`; b.setAttribute('aria-label', `${t.title}. ${s}. ${t.short}`) } }), 500)
   }
   sign.forEach((b, k) => {
     const hot = on => () => { world.paths.hot = on ? k : -1 }
@@ -201,12 +204,12 @@ function boot() {
     if (k === 'svar') { list.innerHTML = `<div class="lead">${row('svaren', 'Var finns medvetandet?', 'Frågan, med svaren runt omkring.')}</div>` + FAMILIES.map(([name, ids]) => `<h3>${name}</h3>` + ids.map(id => { const c = CHAPTERS[at(id)]; return row(id, c.title, `${c.school}. ${c.short}`) }).join('')).join(''); return }
     if (k === 'folk') { const who = t => `<i style="--k:${SIDES[t.side][1]}"></i>${t.title}`; list.innerHTML = `<div class="lead">${row('samtalet', 'Samtalet', 'Alla i en ring, och trådarna mellan dem.')}</div><p class="key">${Object.values(SIDES).map(([n, c]) => `<span><i style="--k:${c}"></i>${n}</span>`).join('')}</p>` + FAMILIES.flatMap(f => f[1]).map(id => `<h3>${CHAPTERS[at(id)].title}</h3>` + roads(id).map(t => row(t.id, who(t), `${t.role}. ${t.short}`)).join('')).join(''); return }
     const kinds = ids => ids.map(id => (DEPTH[id] ?? []).map((d, j) => d.k === k ? row(id + '/' + (j + 1), d.h ?? `”${d.q}”`, d.q ? d.by : CHAPTERS[at(id)].title) : '').join('')).join('')
-    list.innerHTML = [...PARTS, ...(k === 'resa' ? [] : [['Fältet och du', LAB.map(c => c.id)], ['Tolv svar', ['svaren', ...FAMILIES.flatMap(f => f[1])]], ['Tänkarna', ['samtalet', ...THINKERS.map(t => t.id)]]])].map(([name, ids]) => {
-      const rows = k === 'resa' ? ids.map(id => { const c = CHAPTERS[at(id)]; return row(id, c.title, c.text) }).join('') : kinds(ids)
+    list.innerHTML = [...PARTS.map(([n, ids]) => [n, k === 'resa' ? ids : ids.flatMap(id => [id, ...roads(id).map(t => t.id)])]), ...(k === 'resa' ? [] : [['Fältet och du', LAB.map(c => c.id)], ['Tolv svar', ['svaren', ...FAMILIES.flatMap(f => f[1])]], ['Tänkarna', ['samtalet', ...THINKERS.map(t => t.id)]]])].map(([name, ids]) => {
+      const rows = k === 'resa' ? ids.map(id => { const c = CHAPTERS[at(id)], two = roads(id); return row(id, c.title, c.text) + (two.length ? `<div class="sub"><b>${DIMENSIONS[id]}</b>${two.map(t => row(t.id, t.title, t.short)).join('')}</div>` : '') }).join('') : kinds(ids)
       return rows && `<h3>${name}</h3>${rows}`
     }).join('') + (k === 'resa' ? `<h3>Ditt fält</h3>${row('slutet', 'Det du gav', 'Din uppmärksamhet, som en bild.')}${row('ditt-falt', 'Vad vill du se?', 'Ge form åt vad du vill.')}` : '')
   }
-  $('#map').onclick = () => { show(CHAPTERS[i].lab ? 'lab' : CHAPTERS[i].thinker || i === LAST ? 'folk' : i >= ASK ? 'svar' : 'resa'); sheet.showModal() }
+  $('#map').onclick = () => { show(CHAPTERS[i].lab ? 'lab' : CHAPTERS[i].thinker || i === LAST ? 'folk' : aside(i) ? 'svar' : 'resa'); sheet.showModal() }
   tabs.onclick = e => { const k = e.target.dataset.t; if (k) show(k) }
   list.onclick = e => { const b = e.target.closest('[data-go]'); if (b) { sheet.close(); sound.start(); visit(b.dataset.go, 'jump') } }
   sheet.onclick = e => { if (e.target === sheet || e.target.closest('.close')) sheet.close() }
@@ -260,17 +263,20 @@ function boot() {
     // the words answer once the step has been given attention, and stay a while after
     if (c.text2) { const b = c.answer ? w.stage.told : c.slit ? w.observing : c.tunnel ? w.returned : (seen = w.aw.level > (seen ? .3 : .6)); say(c.title, b ? c.text2 : c.text, c.id + (b ? 2 : '')) }
     // the roads show themselves when the idea has had its say, and then they stay
-    if (c.answer && !c.ask && !c.lab) { if (w.stage.pres > .8 && (w.stage.settled || w.chT > 11)) forked = true; w.paths.show = forked && w.stage.pres > .7 && card < 0; paths.classList.toggle('in', w.paths.show && Math.max(...w.paths.on) > .72); sign.forEach((b, k) => { const [x, y] = w.paths.to[k], q = `${(x * 50 + 50).toFixed(1)}% ${(50 - y * 50).toFixed(1)}%`; if (b.q !== q) { b.q = q; [b.style.left, b.style.top] = q.split(' ') } }) } else w.paths.show = false
+    if (w.paths.live.some(Boolean)) { // in an answer the picture has to be there, in the journey the form, and in the open field it is enough to stay
+      const there = c.answer ? w.stage.pres : c.form ? (w.next ? 0 : w.st.pres) : w.chT / 4, told = c.answer ? w.stage.settled || w.chT > 11 : c.form ? w.aw.settled || w.chT > 16 : w.st.hold > 2.4 || w.chT > 10
+      if (there > .8 && told) forked = true; w.paths.show = forked && there > .7 && card < 0; paths.classList.toggle('in', w.paths.show && Math.max(...w.paths.on) > .72); sign.forEach((b, k) => { const [x, y] = w.paths.to[k], q = `${(x * 50 + 50).toFixed(1)}% ${(50 - y * 50).toFixed(1)}%`; if (b.q !== q) { b.q = q; [b.style.left, b.style.top] = q.split(' ') } }) } else w.paths.show = false
     // the dial says where it stands, once it has stood there for a moment
     if (c.dial && w.dial) {
       const d = w.dial, k = d.at; dial.style.setProperty('--v', (d.v / 3).toFixed(4)); if (!d.slide) range.value = d.to
       if (k === heard) since = w.t; else if (w.t - since > (k < 0 ? .28 : .10)) { heard = k; const on = k >= 0; if (on) { sound.voice('st' + k); if (d.touched) { sound.star(k * 2); buzz(10) } range.setAttribute('aria-valuetext', DIAL[k][0]) } copy.setAttribute('aria-live', d.touched ? 'polite' : 'off'); text.classList.add('swap'); title.classList.add('swap'); clearTimeout(words.t); words.t = setTimeout(() => { if (CHAPTERS[i] === c) { title.textContent = on ? DIAL[k][0] : 'Ratten'; text.textContent = on ? DIAL[k][1] : HISS } text.classList.remove('swap'); title.classList.remove('swap') }, 200); [...stops.children].forEach((b, j) => b.classList.toggle('on', j === k)) }
     }
-    sound.static(c.lab ? w.hiss ?? 0 : 0, w.dial?.v ?? 0)
+    { const n = w.stage.cur?.calls ?? 0; if (n !== called) { if (n > called && c.answer) sound.chirp(.012 + .010 * w.stage.pres); called = n } }
+    sound.static(c.lab ? w.hiss ?? 0 : w.stage.cur?.rain ?? 0, c.lab ? w.dial?.v ?? 0 : 2.4, !c.lab)
     const lonely = !w.ptr.down && !w.auto && (!w.learned || (c.tunnel && !w.peak)) && ((c.form && !c.free && !w.next && w.formT > 1.6 && w.aw.level < .3) || (c.slit && w.chT > 2.6 && w.st.observe < .2 && w.idle < 6.5) || (c.tunnel && w.chT > 2.4 && w.st.near < .1 && w.idle < 5) || (c.answer && !c.ask && !c.dial && w.chT > 2.6 && w.stage.pres > .75 && w.stage.open < .04 && w.idle < 6)) && card < 0
     hint.classList.toggle('in', !!lonely)
     if (lonely) { hint.style.left = (50 - w.shift[0] * 100) + '%'; hint.style.top = (c.slit ? 57 : 50 - w.shift[1] * 100) + '%' }
-    sound.level(c.dial && w.dial ? w.dial.lit : c.answer ? w.stage.o * (1 - .6 * w.stage.doubt) : w.aw.level, w.st.att, Math.max(w.st.observe, w.st.near * 1.4), w.st.near, w.st.vel, w.ptr.x)
+    sound.level(c.dial && w.dial ? w.dial.lit : c.answer ? w.stage.o * (1 - .6 * w.stage.doubt) : w.aw.level, w.st.att, Math.max(w.st.observe, w.st.near * 1.4), w.st.near, w.stage.cur?.wind ?? w.st.vel, w.ptr.x)
   }
   const frame = now => {
     requestAnimationFrame(frame)

@@ -12,6 +12,21 @@ Varje steg har en djupare nivå med kort att svepa mellan: tanken bakom, röster
 
 Länkar går att dela, till exempel `#gransen` eller `#gransen/3` för ett visst kort.
 
+## Fyra vägskäl
+
+I fyra av stegen delar sig vägen, en gång i varje del av resan. Två ljusspår växer ut när steget har fått uppmärksamhet, eller när man har stannat en stund. Den som bara går vidare behöver aldrig välja.
+
+| Steg | Öppnar | Till vänster | Till höger |
+| --- | --- | --- | --- |
+| Möjligheten | Tiden | Livslinjen: hela livet finns på en gång | Nuet: regnet stannar i luften |
+| Livet | Andra sinnen | Fladdermusen: en värld av ekon | Bläckfisken: åtta armar som känner var för sig |
+| Du | Inåt | Tankarna: orden löses upp till stjärnor | Andetaget: ett träd i bröstet och ett utanför |
+| Väven | Tillsammans | Maskinen: kuber som blir som du | Flocken: tusentals fåglar blir en |
+
+Pilen leder från vänster plats till höger, och därifrån tillbaka in i resan. I Andetaget styr du takten själv: håll medan du andas in och släpp när du andas ut. I Nuet tystnar regnet när det stannar, och i Fladdermusen hörs varje rop.
+
+Varje plats har kort med källor och en invändning som också syns i bilden.
+
 ## Fältet och du
 
 Tänk om medvetandet inte skapas i hjärnan, utan finns utanför, och kroppen är apparaten som tar emot det. Sex steg låter dig känna på den tanken. De utspelar sig i en och samma scen, som förvandlas medan du går. Vägen dit går från startsidan, från svaret Mottagaren, från slutet av resan och från översikten.
@@ -108,6 +123,9 @@ GitHub Pages för ett privat repo kräver en betald GitHub-plan. Annars behöver
 | `src/answers/cards.js` | Svarens kort, med källor. |
 | `src/answers/stage.js` | Scenen som svaren spelas på. Den lånar havet, himlen och partiklarna av resan. |
 | `src/answers/*.js` | En fil per svar. Överst i varje fil står vad bilden visar, stängd, öppen och under invändningen. |
+| `src/dimensions/list.js` | De fyra vägskälen i resan och deras åtta platser: texter, färger och kamera. |
+| `src/dimensions/cards.js` | Platsernas kort, med källor. |
+| `src/dimensions/scenes/*.js` | En fil per plats. Överst står vad bilden visar och vad som händer när man håller. |
 | `src/thinkers/list.js` | De tjugofyra tänkarna, Samtalet och trådarna mellan dem. |
 | `src/thinkers/cards.js` | Tänkarnas kort, med källor. |
 | `src/thinkers/paths.js` | Vägskälet: de två ljusspåren och stjärnorna. |

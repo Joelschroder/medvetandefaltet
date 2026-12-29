@@ -15,6 +15,9 @@ export const GATHER = /* glsl */`float gather(vec3 p,out float edge){ float n=vn
 // the figure as a cloud: position in A, normal in B, kind in B.w
 export const body = (A, B, i, fig, kind = 0, w = 0, j = i) => { const { pos: p, nrm: n } = fig; set(A, i, p[j * 3], p[j * 3 + 1], p[j * 3 + 2], w); set(B, i, n[j * 4] / 127, n[j * 4 + 1] / 127, n[j * 4 + 2] / 127, kind) }
 
+// the cloud was measured on the sculpture as it stands in the journey, a little larger. This lays it on the mesh itself.
+export const onMesh = fig => ({ ...fig, pos: fig.pos.map((v, i) => i % 3 === 1 ? (v + .06) / 1.12 : v / 1.12) })
+
 // something that grows: p from, d towards, len, w thick. o: turn (how much it wanders), up (what it longs for), fork(k), spread, shrink, deep
 export function grow(R, p, d, len, w, o, k = 0, seg = [], tips = [], at = 0) {
   const n = o.n ?? 7; let a = p, w0 = w

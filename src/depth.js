@@ -1,6 +1,7 @@
 import { CARDS } from './answers/cards.js'
 import { CARDS as THINKERS } from './thinkers/cards.js'
 import { CARDS as LAB } from './lab/cards.js'
+import { CARDS as PLACES } from './dimensions/cards.js'
 
 // The deeper level. Cards per step: k = kind, h = heading, q = quote (translated), by = who, t = text, s = sources, f = form to show meanwhile.
 // Figures and quotes were checked against search extracts of the linked sources, not the full pages. Quotes are our own translations.
@@ -108,5 +109,6 @@ export const DEPTH = {
   ],
   ...CARDS, // the twelve answers
   ...THINKERS, // the twenty four thinkers and their conversation
-  ...LAB // the field and you
+  ...LAB, // the field and you
+  ...PLACES // the places by the four crossroads
 }

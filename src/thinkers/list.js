@@ -97,4 +97,3 @@ export const THREADS = [
   ['sagan', 'tagore', 'same', 'Du är gjord av samma som allt, som hos Tagore.', 'Du är gjord av samma som allt, som hos Sagan.']
 ]
 export const SIDES = { ut: ['Forskning', '#a4c8ff'], in: ['Andligt', '#ffd08c'] }
-export const roads = id => THINKERS.filter(t => t.of === id)

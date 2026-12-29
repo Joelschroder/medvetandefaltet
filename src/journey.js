@@ -1,6 +1,7 @@
 import { QUESTION, ANSWERS } from './answers/list.js'
 import { THINKERS, MEETING } from './thinkers/list.js'
 import { LAB } from './lab/list.js'
+import { PLACES } from './dimensions/list.js'
 
 // The journey. Few words, one idea per step. text2 is what the words turn into once you have given the step your attention.
 // cam: [distance, pitch, yaw, targetY]. fit: half-width that must stay in view on narrow screens.
@@ -60,7 +61,9 @@ export const CHAPTERS = [
   // and from every answer, two roads to people who have thought about it
   ...THINKERS,
   // the field and you: the same idea as Mottagaren, slowly, and in your own hands
-  ...LAB
+  ...LAB,
+  // and four crossroads along the journey itself, with two places at each
+  ...PLACES
 ]
 
 // The journey in four parts.

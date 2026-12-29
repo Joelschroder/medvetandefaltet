@@ -50,6 +50,15 @@ const CHOIR = {
   st1: [[.4, 0, .5, 0, .9, 0, 0, .7, 0], 'glass'],
   st2: [[.9, .7, .7, .4, 0, .3, .2, 0, 0], 'pluck'],
   st3: [[1, .8, .8, .8, .6, .6, .6, .4, .5], 'light'],
+  // the places by the way
+  livslinjen: [[1, .3, .6, .6, .4, .3, .3, .2, .1], 'bowl'],
+  nuet: [[.7, 0, .5, .3, 0, 0, .4, 0, .3], 'glass'],
+  fladdermusen: [[.5, 0, .3, .3, .5, 0, 0, .3, .2], 'pluck'],
+  blackfisken: [[1, .4, .5, .3, .4, .3, 0, .1, 0], 'globe'],
+  tankarna: [[.8, 0, .5, .6, .3, 0, .3, .2, 0], 'pluck'],
+  andetaget: [[1, .6, .7, .4, 0, .4, .2, 0, 0], 'voice'],
+  maskinen: [[.6, 0, .4, .6, .4, 0, .4, .3, .2], 'glass'],
+  flocken: [[1, .5, .7, .5, .2, .4, .3, .1, .1], 'petal'],
   // the thinkers keep the tone of their answer: clear and struck on one road, sung and a fourth higher on the other
   ut: [[.8, 0, .6, .6, .4, 0, .4, 0, .2], 'glass'],
   in: [[1, .5, .7, .4, 0, .4, .2, .15, 0], 'voice']
@@ -139,10 +148,15 @@ export class Sound {
   star(j) { this.bell(SCALE[(j * 2) % 11] * 4, .03) }
   card(j) { this.bell(SCALE[(j * 2) % 7] * 4, .022) }
   bloom() { [0, 2, 3, 5, 7].forEach((s, i) => this.bell(SCALE[s] * 4, .05 - i * .006, i * .11)) }
-  static(k, v) {
+  chirp(g = .02) { // the call of a bat, brought down to where we can hear it
+    if (!this.ctx) return
+    const x = this.ctx, t = x.currentTime, o = x.createOscillator(), e = x.createGain(); o.frequency.setValueAtTime(3400, t); o.frequency.exponentialRampToValueAtTime(1250, t + .05)
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + .006); e.gain.exponentialRampToValueAtTime(1e-4, t + .08); o.connect(e); e.connect(this.rev); e.connect(this.out); o.start(t); o.stop(t + .1)
+  }
+  static(k, v, even) { // even: rain, not a radio
     if (!this.ctx || (!k && !this.hiss)) return
     const t = this.ctx.currentTime; if (k && t - (this.st ?? 0) < .04) return; this.st = t; this.hiss = k > .002 ? k : 0
-    this.snow.gain.setTargetAtTime(this.hiss * .05, t, .05); this.snowF.frequency.setTargetAtTime(1300 + 900 * v + 500 * Math.sin(t * 7), t, .06)
+    this.snow.gain.setTargetAtTime(this.hiss * .05, t, .05); this.snowF.frequency.setTargetAtTime(1300 + 900 * v + (even ? 0 : 500 * Math.sin(t * 7)), t, .06)
   }
   // l: how much has taken form. att: is someone looking. ob: observing, or on the way. near, vel: the passage. x: where the gaze is, -1..1.
   level(l, att, ob, near = 0, vel = 0, x = 0) {
