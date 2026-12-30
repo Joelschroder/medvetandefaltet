@@ -1,17 +1,21 @@
 // Ditt fält: a picture of where your attention went.
 // One loop of light for every step, clockwise from the top. A loop is longest where you stayed longest.
+// Side roads you took grow from their loop as branches, blue one way and gold the other. The answers you have been to are stars around it all,
+// each with its people beside it, and the six steps of the field and you close a ring around the middle.
+import { reach } from './memory.js'
+
 const W = 1080, H = 1350, TAU = Math.PI * 2, FONT = '"Ysabeau Variable",Optima,Candara,sans-serif'
 
 // the same journey always gives the same picture
 const rng = a => () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
-const reach = s => 1 - Math.exp(-s / 7) // a few seconds already show, a long stay does not take over
 
-// steps: [{ title, color, secs }]. line: a sentence under the name. date: a Date.
-export async function drawField(canvas, { steps, line, date }) {
+// steps: [{ title, color, secs, ways }], answers: [{ color, secs, seen, ways }], ways: [{ side, color, secs, seen }], lab: six yes or no. line: a sentence under the name. date: a Date.
+export async function drawField(canvas, { steps, answers = [], lab = [], line, date }) {
   canvas.width = W; canvas.height = H
   try { await Promise.all(['250 76px', '400 27px'].map(f => document.fonts.load(f + ' ' + FONT))) } catch {}
   const g = canvas.getContext('2d'), cx = W / 2, cy = 548, n = steps.length
-  const R = rng(steps.reduce((a, s, i) => a + Math.round(s.secs * 10) * (i * 31 + 7), 17))
+  const R = rng(steps.reduce((a, s, i) => a + Math.round(s.secs * 10) * (i * 31 + 7), 17)), Q = rng(29) // the side roads have dice of their own, so that they leave the loops as they were
+  const been = steps.filter(s => s.secs > 0), usual = been.reduce((a, s) => a + s.secs, 0) / Math.max(1, been.length)
 
   // night, and a few stars
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#01030a'); bg.addColorStop(.5, '#070c22'); bg.addColorStop(1, '#02040d')
@@ -24,7 +28,7 @@ export async function drawField(canvas, { steps, line, date }) {
   l.globalCompositeOperation = 'lighter'; l.lineCap = 'round'
   const at = (a0, L, th, lean) => { const r = L * Math.pow(Math.sin(th), 2), a = a0 + (th - Math.PI / 2) * .6 + lean * Math.sin(th); return [cx + r * Math.cos(a), cy + r * Math.sin(a)] }
   const tips = steps.map((s, k) => {
-    const a0 = -Math.PI / 2 + k / n * TAU, f = reach(s.secs), L = 150 + 262 * f, lines = 13 + Math.round(11 * f)
+    const a0 = -Math.PI / 2 + k / n * TAU, f = reach(s.secs, usual), L = 150 + 262 * f, lines = 13 + Math.round(11 * f)
     for (let m = 0; m < lines; m++) {
       const u = (m + 1) / lines, Lm = L * Math.pow(u, .72) * (.97 + .06 * R()), lean = (R() - .5) * .16
       l.beginPath(); for (let j = 0; j <= 72; j++) { const [x, y] = at(a0, Lm, j / 72 * Math.PI, lean); j ? l.lineTo(x, y) : l.moveTo(x, y) }
@@ -34,6 +38,25 @@ export async function drawField(canvas, { steps, line, date }) {
     }
     return [a0, L]
   })
+  // a branch: a few strands that leave together, spread and end in a bud of light
+  const bud = (x, y, r, c) => { const h = l.createRadialGradient(x, y, 0, x, y, r); h.addColorStop(0, '#fff8ee'); h.addColorStop(.16, c); h.addColorStop(1, 'rgba(0,0,0,0)'); l.globalAlpha = .95; l.fillStyle = h; l.beginPath(); l.arc(x, y, r, 0, TAU); l.fill() }
+  const branch = ([x, y], dir, turn, len, c, strands) => {
+    for (let m = 0; m < strands; m++) {
+      const sp = strands > 1 ? (m / (strands - 1) - .5) : 0, long = len * (1 - .5 * Math.abs(sp)) * (.94 + .12 * Q()), e = dir + turn * .55 + sp * .75, X = x + Math.cos(e) * long, Y = y + Math.sin(e) * long, mx = x + Math.cos(dir) * long * .5, my = y + Math.sin(dir) * long * .5
+      l.strokeStyle = c; l.globalAlpha = .62 - .5 * Math.abs(sp); l.lineWidth = 1.8; l.beginPath(); l.moveTo(x, y); l.quadraticCurveTo(mx, my, X, Y); l.stroke(); bud(X, Y, Math.abs(sp) < .1 ? 17 : 8, c)
+    }
+  }
+  steps.forEach((s, k) => (s.ways ?? []).filter(w => w.seen).forEach(w => { const [a0, L] = tips[k], d = w.side === 'ut' ? -1 : 1; branch(at(a0, L, Math.PI * (.5 + d * .13), 0), a0 + d * .30, d, 62 + 58 * reach(w.secs, usual), w.color, 5) }))
+  // the answers, between the loops and furthest out
+  const far = 500, spot = k => { const a = -Math.PI / 2 + (k + .5) / answers.length * TAU; return [cx + far * Math.cos(a), cy + far * Math.sin(a), a] }
+  answers.forEach((s, k) => {
+    if (!s.seen) return
+    const [x, y, a] = spot(k), f = reach(s.secs, usual)
+    if (answers[(k + 1) % answers.length].seen) { l.strokeStyle = '#ffd3a1'; l.globalAlpha = .26; l.lineWidth = 1.3; l.beginPath(); l.arc(cx, cy, far, a + .05, a + TAU / answers.length - .05); l.stroke() }
+    bud(x, y, 20 + 14 * f, s.color)
+    for (const w of s.ways ?? []) if (w.seen) { const e = a + (w.side === 'ut' ? -1 : 1) * 2.6, X = x + Math.cos(e) * 36, Y = y + Math.sin(e) * 36; l.strokeStyle = w.color; l.globalAlpha = .5; l.lineWidth = 1.4; l.beginPath(); l.moveTo(x, y); l.lineTo(X, Y); l.stroke(); bud(X, Y, 10, w.color) }
+  })
+  lab.forEach((on, k) => { if (!on) return; const a = -Math.PI / 2 + k / lab.length * TAU; l.strokeStyle = '#ffc68a'; l.globalAlpha = .8; l.lineWidth = 2.2; l.beginPath(); l.arc(cx, cy, 74, a + .07, a + TAU / lab.length - .07); l.stroke() })
   // the core they all pass through
   const core = l.createRadialGradient(cx, cy, 0, cx, cy, 84); core.addColorStop(0, 'rgba(255,244,226,.8)'); core.addColorStop(.2, 'rgba(255,214,170,.3)'); core.addColorStop(1, 'rgba(255,190,140,0)')
   l.globalAlpha = 1; l.fillStyle = core; l.beginPath(); l.arc(cx, cy, 84, 0, TAU); l.fill()
@@ -50,9 +73,9 @@ export async function drawField(canvas, { steps, line, date }) {
   // the names of the steps, at the tip of each loop
   g.font = '400 25px ' + FONT; g.textBaseline = 'middle'; g.fillStyle = 'rgba(243,241,236,.66)'
   steps.forEach((s, k) => {
-    const [a, L] = tips[k], r = L + 26, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a), c = Math.cos(a)
+    const [a, L] = tips[k], c = Math.cos(a), slant = Math.abs(c) > .3 && Math.abs(c) < .6, r = L + (slant ? 34 : 26), x = cx + r * c, y = cy + r * Math.sin(a)
     g.textAlign = c > .3 ? 'left' : c < -.3 ? 'right' : 'center'
-    g.fillText(s.title, x, y + (Math.abs(c) <= .3 ? Math.sign(Math.sin(a)) * 6 : 0))
+    g.fillText(s.title, x - (slant ? Math.sign(c) * g.measureText(s.title).width * .25 : 0), y + (Math.abs(c) <= .3 ? Math.sign(Math.sin(a)) * 6 : 0))
   })
 
   // the name, what you gave, and when

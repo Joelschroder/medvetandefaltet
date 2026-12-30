@@ -4,6 +4,8 @@ import { CHAPTERS, FREE, PARTS } from './journey.js'
 import { DEPTH, KIND, PLURAL } from './depth.js'
 import { Sound } from './audio.js'
 import { drawField } from './keepsake.js'
+import { Memory } from './memory.js'
+import { makeMap, STARS } from './map.js'
 import { FAMILIES } from './answers/list.js'
 import { THINKERS, THREADS, SIDES } from './thinkers/list.js'
 import { PLACES, DIMENSIONS } from './dimensions/list.js'
@@ -23,11 +25,12 @@ function boot() {
   const title = $('#title'), text = $('#text'), kick = $('#kick'), copy = $('#copy'), next = $('#next'), back = $('#back'), hint = $('#hint'), pick = $('#pick'), ring = $('#ring')
   const at = id => CHAPTERS.findIndex(c => c.id === id), last = at('ditt-falt'), ASK = at('svaren'), LAST = at('samtalet'), TRY = at(LAB[0].id), LABEND = at(LAB.at(-1).id), steps = at('aterkomsten'), JOURNEY = PARTS.flatMap(p => p[1])
   const buzz = ms => { if (!still) try { navigator.vibrate?.(ms) } catch {} } // a small tick in the hand, where the phone can
-  try { world.given = JSON.parse(sessionStorage.getItem('mf-given')) ?? {} } catch {}
+  // the field remembers: where you have been, what you gave it, and where you left off
+  const mem = new Memory(id => at(id) > 0); world.given = mem.given
   // two tracks: the journey, and beside it the question with its twelve answers. From each answer two roads lead on, to the thinkers, and at the end they all meet.
   // and a third, short one: the field and you, which ends at the question
   // the journey itself has four crossroads. Their places are side steps: from the last of the two you walk on where you left the journey.
-  let from = 0, before = 0 // where you were when you went to the question, and to the field
+  let from = Math.max(0, at(mem.from)), before = Math.max(0, at(mem.before)) // where you were when you went to the question, and to the field
   const aside = n => n >= ASK && n < TRY, near = n => !!CHAPTERS[n].lab
   const roads = id => [...THINKERS, ...PLACES].filter(t => t.of === id)
   const other = c => roads(c.of).find(t => t.id !== c.id)
@@ -60,7 +63,7 @@ function boot() {
     if (i && !c.end) say(c.title, c.text, c.id); else { clearTimeout(say.t); textKey = ''; copy.classList.remove('in') }
     seen = false; if (c.end) finish()
     fork(c)
-    try { sessionStorage.setItem('mf-given', JSON.stringify(world.given)) } catch {}
+    if (i) mem.last = c.id; mem.from = CHAPTERS[from].id; mem.before = CHAPTERS[before].id; mem.save(); if (!i) welcome()
     ring.style.strokeDashoffset = 12 * (1 - Math.min(1, c.lab ? (c.step + 1) / LAB.length : a >= 0 ? a / (LAST - ASK) : (c.place ? at(c.of) : i) / steps))
     shut(true); $('#deep').hidden = !DEPTH[c.id]; const but = $('#but'); but.hidden = c.id !== 'svaren' && !DEPTH[c.id]?.some(d => c.answer && d.k === 'kritik'); but.textContent = c.id === 'svaren' ? 'Samtalet' : 'Invändningen'
     back.hidden = i === 0; next.setAttribute('aria-label', i === last ? 'Börja om' : i === LAST ? 'Tillbaka till frågan' : 'Vidare')
@@ -91,7 +94,7 @@ function boot() {
   let forked = false
   function fork(c) {
     const two = c.side ? [c.side === 'ut' ? null : other(c), c.side === 'in' ? null : other(c)] : roads(c.id).length ? roads(c.id) : [null, null]
-    world.paths.set(two.map(Boolean)); forked = taken.has(c.of ?? c.id); paths.classList.remove('in')
+    world.paths.set(two.map(Boolean)); forked = taken.has(c.of ?? c.id) || roads(c.of ?? c.id).some(t => mem.seen[t.id]); paths.classList.remove('in')
     clearTimeout(fork.t); fork.t = setTimeout(() => sign.forEach((b, k) => { const t = two[k]; b.hidden = !t; if (t) { b.dataset.go = t.id; const s = t.sign ?? SIDES[t.side][0]; b.innerHTML = `<b>${t.title}</b><small>${s}</small>`; b.setAttribute('aria-label', `${t.title}. ${s}. ${t.short}`) } }), 500)
   }
   sign.forEach((b, k) => {
@@ -103,7 +106,11 @@ function boot() {
   // ---- the first gesture is the one the whole journey is made of: hold, and something begins
   const begin = $('#begin'), HOLD = 1.3
   let taps = 0, downAt = 0
-  const start = () => { if (i) return; taps = 0; sound.start(); world.given = {}; buzz(18); go(1) }
+  const start = () => { if (i) return; taps = 0; sound.start(); buzz(18); go(1) }
+  // whoever has been here before can go on from where they were
+  const resume = $('#resume')
+  function welcome() { const c = CHAPTERS[at(mem.last)], on = !!c && i <= 0 && !c.end && !c.free; body.classList.toggle('known', Object.keys(mem.seen).length > 0); resume.hidden = !on; $('#ears').hidden = on; if (on) resume.lastElementChild.textContent = c.title }
+  resume.onclick = () => { const was = [from, before]; sound.start(); visit(mem.last, 'jump'); [from, before] = was; mem.from = CHAPTERS[from].id; mem.before = CHAPTERS[before].id; mem.save() } // passing the start page is not a new way in
   // a key press is enough. So is a second tap, for anyone who cannot hold.
   begin.onclick = e => {
     if (i) return
@@ -193,36 +200,46 @@ function boot() {
   // ---- sound, overview
   const snd = $('#snd'); const showSnd = () => { snd.setAttribute('aria-pressed', !sound.muted); snd.setAttribute('aria-label', sound.muted ? 'Slå på ljud' : 'Stäng av ljud') }
   snd.onclick = () => { sound.start(); sound.mute(!sound.muted); showSnd() }; showSnd()
-  const sheet = $('#sheet'), tabs = $('#tabs'), list = $('#list'), TABS = [['resa', 'Resan'], ['lab', 'Fältet och du'], ['svar', 'Tolv svar'], ['folk', 'Tänkarna'], ...Object.entries(PLURAL), ['om', 'Om']]
+  const sheet = $('#sheet'), tabs = $('#tabs'), list = $('#list'), TABS = [['karta', 'Karta'], ['lista', 'Lista'], ...Object.entries(PLURAL), ['om', 'Om']]
   tabs.innerHTML = TABS.map(([k, n]) => `<button role="tab" data-t="${k}">${n}</button>`).join('')
   const show = k => {
     for (const b of tabs.children) { const on = b.dataset.t === k; b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }) }
+    sky.hidden = k !== 'karta'; list.hidden = !sky.hidden; if (!sky.hidden) return chart.open(i ? CHAPTERS[i].id : mem.last)
     list.scrollTop = 0
     if (k === 'om') { list.innerHTML = ''; list.append($('#about').content.cloneNode(true)); return }
     const row = (go, a, b) => `<button class="row" data-go="${go}"${go === CHAPTERS[i].id ? ' aria-current="step"' : ''}><span>${a}</span><small>${b}</small></button>`
-    if (k === 'lab') { list.innerHTML = `<div class="lead">${LAB.map(c => row(c.id, c.title, c.text2 ? c.text + ' ' + c.text2 : 'Ställ in dig själv på sömn, dröm, vaka och stillhet.')).join('')}</div>`; return }
-    if (k === 'svar') { list.innerHTML = `<div class="lead">${row('svaren', 'Var finns medvetandet?', 'Frågan, med svaren runt omkring.')}</div>` + FAMILIES.map(([name, ids]) => `<h3>${name}</h3>` + ids.map(id => { const c = CHAPTERS[at(id)]; return row(id, c.title, `${c.school}. ${c.short}`) }).join('')).join(''); return }
-    if (k === 'folk') { const who = t => `<i style="--k:${SIDES[t.side][1]}"></i>${t.title}`; list.innerHTML = `<div class="lead">${row('samtalet', 'Samtalet', 'Alla i en ring, och trådarna mellan dem.')}</div><p class="key">${Object.values(SIDES).map(([n, c]) => `<span><i style="--k:${c}"></i>${n}</span>`).join('')}</p>` + FAMILIES.flatMap(f => f[1]).map(id => `<h3>${CHAPTERS[at(id)].title}</h3>` + roads(id).map(t => row(t.id, who(t), `${t.role}. ${t.short}`)).join('')).join(''); return }
+    const nest = (id, name) => { const two = roads(id); return two.length ? `<div class="sub">${name ? `<b>${name}</b>` : ''}${two.map(t => row(t.id, t.thinker ? `<i style="--k:${SIDES[t.side][1]}"></i>${t.title}` : t.title, t.thinker ? `${t.role}. ${t.short}` : t.short)).join('')}</div>` : '' }
+    if (k === 'lista') {
+      list.innerHTML = '<h2>Resan</h2>' + PARTS.map(([name, ids]) => `<h3>${name}</h3>` + ids.map(id => { const c = CHAPTERS[at(id)]; return row(id, c.title, c.text) + nest(id, DIMENSIONS[id]) }).join('')).join('')
+        + `<h3>Ditt fält</h3>${row('slutet', 'Det du gav', 'Din uppmärksamhet, som en bild.')}${row('ditt-falt', 'Vad vill du se?', 'Ge form åt vad du vill.')}`
+        + '<h2>Fältet och du</h2>' + LAB.map(c => row(c.id, c.title, c.text2 ? c.text + ' ' + c.text2 : 'Ställ in dig själv på sömn, dröm, vaka och stillhet.')).join('')
+        + `<h2>Tolv svar</h2>${row('svaren', 'Var finns medvetandet?', 'Frågan, med svaren runt omkring.')}<p class="key">${Object.values(SIDES).map(([n, c]) => `<span><i style="--k:${c}"></i>${n}</span>`).join('')}</p>`
+        + FAMILIES.map(([name, ids]) => `<h3>${name}</h3>` + ids.map(id => { const c = CHAPTERS[at(id)]; return row(id, c.title, `${c.school}. ${c.short}`) + nest(id) }).join('')).join('')
+        + `<h3>Till sist</h3>${row('samtalet', 'Samtalet', 'Alla i en ring, och trådarna mellan dem.')}`
+      return
+    }
     const kinds = ids => ids.map(id => (DEPTH[id] ?? []).map((d, j) => d.k === k ? row(id + '/' + (j + 1), d.h ?? `”${d.q}”`, d.q ? d.by : CHAPTERS[at(id)].title) : '').join('')).join('')
-    list.innerHTML = [...PARTS.map(([n, ids]) => [n, k === 'resa' ? ids : ids.flatMap(id => [id, ...roads(id).map(t => t.id)])]), ...(k === 'resa' ? [] : [['Fältet och du', LAB.map(c => c.id)], ['Tolv svar', ['svaren', ...FAMILIES.flatMap(f => f[1])]], ['Tänkarna', ['samtalet', ...THINKERS.map(t => t.id)]]])].map(([name, ids]) => {
-      const rows = k === 'resa' ? ids.map(id => { const c = CHAPTERS[at(id)], two = roads(id); return row(id, c.title, c.text) + (two.length ? `<div class="sub"><b>${DIMENSIONS[id]}</b>${two.map(t => row(t.id, t.title, t.short)).join('')}</div>` : '') }).join('') : kinds(ids)
-      return rows && `<h3>${name}</h3>${rows}`
-    }).join('') + (k === 'resa' ? `<h3>Ditt fält</h3>${row('slutet', 'Det du gav', 'Din uppmärksamhet, som en bild.')}${row('ditt-falt', 'Vad vill du se?', 'Ge form åt vad du vill.')}` : '')
+    list.innerHTML = [...PARTS.map(([n, ids]) => [n, ids.flatMap(id => [id, ...roads(id).map(t => t.id)])]), ['Fältet och du', LAB.map(c => c.id)], ['Tolv svar', ['svaren', ...FAMILIES.flatMap(f => f[1])]], ['Tänkarna', ['samtalet', ...THINKERS.map(t => t.id)]]].map(([name, ids]) => { const rows = kinds(ids); return rows && `<h3>${name}</h3>${rows}` }).join('')
   }
-  $('#map').onclick = () => { show(CHAPTERS[i].lab ? 'lab' : CHAPTERS[i].thinker || i === LAST ? 'folk' : aside(i) ? 'svar' : 'resa'); sheet.showModal() }
+  const sky = $('#sky'), leave = id => { sheet.close(); sound.start(); visit(id, 'jump') }
+  const chart = makeMap(sky, { mem, still, go: leave, forgot() { world.given = mem.given; taken.clear(); from = before = 0; welcome() } })
+  $('#map').onclick = () => { mem.save(); sheet.showModal(); show('karta'); sky.focus({ preventScroll: true }) }
   tabs.onclick = e => { const k = e.target.dataset.t; if (k) show(k) }
-  list.onclick = e => { const b = e.target.closest('[data-go]'); if (b) { sheet.close(); sound.start(); visit(b.dataset.go, 'jump') } }
+  list.onclick = e => { const b = e.target.closest('[data-go]'); if (b) leave(b.dataset.go) }
   sheet.onclick = e => { if (e.target === sheet || e.target.closest('.close')) sheet.close() }
   function visit(h, push = true) { const [id, j] = h.split('/'), n = at(id); if (n < 0) return false; go(n, push); if (j) open(j - 1); else shut(); return true }
 
   // ---- the end: what you gave, and a picture of it to keep
   const keep = $('#keep'), pic = $('#pic'), gave = $('#gave')
   const span = s => { s = Math.round(s); const m = s / 60 | 0, r = s % 60, a = m && (m === 1 ? '1 minut' : m + ' minuter'), b = r && (r === 1 ? '1 sekund' : r + ' sekunder'); return a && b ? a + ' och ' + b : a || b || '' }
-  const total = () => JOURNEY.reduce((a, id) => a + (world.given[id] ?? 0), 0)
-  function finish() { const s = total(); gave.hidden = s < 8; gave.textContent = s < 8 ? '' : `Du gav fältet ${span(s)} av din uppmärksamhet.` }
+  const total = () => STARS.reduce((a, id) => a + (world.given[id] ?? 0), 0)
+  function finish() { const s = total(); gave.hidden = s < 8; gave.textContent = s < 8 ? '' : `Du har gett fältet ${span(s)} av din uppmärksamhet.` }
   $('#mine').onclick = async () => {
     const s = total(); sound.start(); keep.showModal()
-    await drawField(pic, { steps: JOURNEY.map(id => { const c = CHAPTERS[at(id)]; return { title: c.title, color: c.tunnel ? c.pal.acc : c.pal.obj, secs: world.given[id] ?? 0 } }), line: s < 8 ? '' : span(s) + ' av uppmärksamhet', date: new Date() })
+    const secs = id => world.given[id] ?? 0, way = t => ({ side: t.side, color: SIDES[t.side][1], secs: secs(t.id), seen: !!mem.seen[t.id] })
+    await drawField(pic, {
+      steps: JOURNEY.map(id => { const c = CHAPTERS[at(id)]; return { title: c.title, color: c.tunnel ? c.pal.acc : c.pal.obj, secs: secs(id), ways: roads(id).map(way) } }),
+      answers: FAMILIES.flatMap(f => f[1]).map(id => ({ color: CHAPTERS[at(id)].pal.obj, secs: secs(id), seen: !!mem.seen[id], ways: roads(id).map(way) })), lab: LAB.map(c => !!mem.seen[c.id]), line: s < 8 ? '' : span(s) + ' av uppmärksamhet', date: new Date() })
     keep.classList.add('in'); sound.bloom()
   }
   keep.onclick = e => { if (e.target === keep || e.target.closest('.close')) keep.close() }
@@ -257,9 +274,12 @@ function boot() {
 
   // ---- loop
   let prev = 0, acc = 0, n = 0, hot = 0, seen = false
+  addEventListener('pagehide', () => mem.save()); document.addEventListener('visibilitychange', () => document.hidden && mem.save())
   const ui = () => {
     const c = CHAPTERS[i], w = world
     if (!i) { const h = Math.min(1, w.st.hold / HOLD); begin.style.setProperty('--h', h.toFixed(3)); if (h >= 1 && w.ptr.down) start() }
+    // a place you have given a moment is lit on the map from now on, and the word up there glows to say so
+    if (i && !mem.seen[c.id] && (w.chT > 6 || (w.given[c.id] ?? 0) > 1.2) && mem.light(c.id)) { const m = $('#map'); m.classList.remove('lit'); void m.offsetWidth; m.classList.add('lit') }
     // the words answer once the step has been given attention, and stay a while after
     if (c.text2) { const b = c.answer ? w.stage.told : c.slit ? w.observing : c.tunnel ? w.returned : (seen = w.aw.level > (seen ? .3 : .6)); say(c.title, b ? c.text2 : c.text, c.id + (b ? 2 : '')) }
     // the roads show themselves when the idea has had its say, and then they stay
@@ -281,7 +301,7 @@ function boot() {
   const frame = now => {
     requestAnimationFrame(frame)
     const raw = (now - prev) / 1000; prev = now
-    if (document.hidden || raw > 1) return
+    if (document.hidden || raw > 1 || sheet.open) return // under the map the world holds its breath
     world.update(Math.min(raw, .05)); world.render(); ui()
     // keep it fluid: trade resolution first, then particles
     acc += raw; if (++n === 45) {
@@ -291,7 +311,7 @@ function boot() {
   }
   visit(location.hash.slice(1), false) || go(0, false)
   addEventListener('hashchange', () => visit(location.hash.slice(1), false) || go(0, false))
-  if (q.has('debug')) window.__mf = { world, go, ui, sound, open, visit, step(s, h = 1 / 30) { for (let t = 0; t < s; t += h) world.update(h); ui(); world.render() }, size: d => { dpr = top = d; size() } }
+  if (q.has('debug')) window.__mf = { world, mem, chart, go, ui, sound, open, visit, step(s, h = 1 / 30) { for (let t = 0; t < s; t += h) world.update(h); ui(); world.render() }, size: d => { dpr = top = d; size() } }
   else { world.preload(); requestAnimationFrame(t => { prev = t; frame(t) }) }
   world.fadeT = 1
   requestAnimationFrame(() => body.classList.add('ready'))

@@ -27,6 +27,7 @@
     <div id="gate">
       <button id="begin"><span>Håll för att börja</span></button>
       <p id="ears"><svg viewBox="0 0 24 24"><path d="M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15M4.5 14.5h2.2v4.5H5.6a1.1 1.1 0 0 1-1.1-1.1zM19.5 14.5h-2.2v4.5h1.1a1.1 1.1 0 0 0 1.1-1.1z"/></svg>Bäst med hörlurar</p>
+      <button id="resume" hidden><b>Fortsätt där du var</b><span></span></button>
     </div>
     <div id="doors"><button id="lab"><b>Fältet och du</b>Prova själv</button><button id="ask"><b>Tolv svar</b>Var finns medvetandet?</button></div>
   </section>
@@ -65,20 +66,24 @@
 
   <div id="tools">
     <button id="snd" aria-label="Ljud"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg></button>
-    <button id="map" aria-label="Översikt"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <button id="map">Karta</button>
   </div>
 </main>
 
-<dialog id="sheet" aria-label="Översikt">
+<dialog id="sheet" aria-label="Karta och översikt">
   <button class="close" aria-label="Stäng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   <div id="tabs" role="tablist"></div>
-  <div id="list" role="tabpanel" tabindex="-1" autofocus></div>
+  <div id="sky" role="tabpanel" tabindex="-1" aria-label="Karta" autofocus></div>
+  <div id="list" role="tabpanel" tabindex="-1" hidden></div>
   <template id="about">
     <p>Tänk om medvetandet inte uppstår ur materien, utan tvärtom. Den här resan visar hur det skulle kunna se ut. Den låter också dem som inte håller med komma till tals.</p>
     <h3>Det vi vet</h3>
     <p>Små partiklar uppträder som vågor tills de mäts. Då syns de på en bestämd plats. Mönstret på skärmen i Blicken är beräknat ur just den vågen, och molnet i Atomen följer en av väteatomens vågfunktioner.</p>
     <h3>Det vi tror</h3>
     <p>Att medvetandet är det som ger världen form är en filosofisk hållning, inte ett bevisat faktum. I fysiken räcker det med en detektor för att vågen ska försvinna.</p>
+    <h3>Kartan och minnet</h3>
+    <p>På kartan är varje plats en stjärna. Den tänds när du har varit där en stund, och lyser starkare ju längre du ger den din uppmärksamhet. Fältet minns också var du var, så att du kan fortsätta en annan dag.</p>
+    <p>Minnet finns bara i den här webbläsaren och skickas ingenstans. Vid kartan kan du radera det.</p>
     <h3>Fyra vägskäl</h3>
     <p>I fyra av stegen delar sig vägen när du har stannat en stund. Där öppnar sig tiden, andra sinnen, det inre och det vi gör tillsammans. Varje vägskäl har två platser. Besök båda, välj en eller gå rakt fram.</p>
     <p>Fladdermusens rop och bläckfiskens armar bygger på forskning. Hur det känns att vara dem vet ingen. Också här har varje plats en invändning, och den syns i bilden.</p>
@@ -99,9 +104,9 @@
 </dialog>
 <dialog id="keep" aria-label="Ditt fält">
   <button class="close" aria-label="Stäng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-  <canvas id="pic" width="1080" height="1350" role="img" aria-label="Ditt fält: tolv öglor av ljus, en för varje steg. Ju längre du stannade, desto längre ögla."></canvas>
+  <canvas id="pic" width="1080" height="1350" role="img" aria-label="Ditt fält: tolv öglor av ljus, en för varje steg. Ju längre du stannade, desto längre ögla. Sidovägar är grenar och besökta svar är stjärnor."></canvas>
   <div class="side">
-    <p>En ögla för varje steg. Den är längst där du stannade längst.</p>
+    <p>En ögla för varje steg, längst där du stannade längst. Sidovägarna är grenar, och svaren du har besökt är stjärnor.</p>
     <div class="acts"><button id="share">Dela</button><button id="save">Spara bilden</button></div>
   </div>
 </dialog>

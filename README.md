@@ -4,13 +4,21 @@ En interaktiv resa i tolv steg där allt har samma grund: ett levande fält. For
 
 **Så gör du:** håll fingret mot fältet för att börja, och sedan mot det du vill ge form. Tryck på pilen för att gå vidare. Tryck på **Gå djupare** för att läsa mer om det du ser.
 
-Orden svarar när du har gett ett steg din uppmärksamhet. Efter sista steget får du se hur länge du gav fältet din uppmärksamhet, och **Ditt fält**: en bild med en ögla av ljus för varje steg, längst där du stannade längst. Den går att spara och dela.
+Orden svarar när du har gett ett steg din uppmärksamhet. Efter sista steget får du se hur länge du gav fältet din uppmärksamhet, och **Ditt fält**: en bild med en ögla av ljus för varje steg, längst där du stannade längst. Sidovägar du har gått är grenar på öglorna, svaren du har besökt är stjärnor runt om, och stegen i Fältet och du är en ring i mitten. Två personer som har gått olika vägar får alltså olika bilder. Bilden går att spara och dela.
 
 Ljudet är gjort för att höras även i mobilens högtalare, men är bäst i hörlurar. På telefoner som lämnar ut sin lutning utan att fråga lutar vyn med handen, och det tickar till när en form sätter sig.
 
-Varje steg har en djupare nivå med kort att svepa mellan: tanken bakom, röster, forskning, upplevelser och kritik. Under listan uppe till höger finns alla steg och alla kort samlade.
+Varje steg har en djupare nivå med kort att svepa mellan: tanken bakom, röster, forskning, upplevelser och kritik. Under **Karta** uppe till höger finns alla platser, som stjärnor eller som lista, och alla kort samlade.
 
 Länkar går att dela, till exempel `#gransen` eller `#gransen/3` för ett visst kort.
+
+## Kartan och minnet
+
+På kartan är varje plats en stjärna. Resan löper som en tråd av ljus, och sidovägarna lämnar den åt samma håll som i själva resan: blått åt vänster och guld åt höger. På en smal skärm är himlen hög och går att bläddra i. På en bred syns allt på en gång, och de tolv svaren bildar ett öga.
+
+En stjärna tänds när du har varit på platsen i sex sekunder, eller rört vid den i drygt en. Den lyser starkare ju mer uppmärksamhet du har gett den.
+
+Fältet minns var du har varit, hur länge du gav varje plats din uppmärksamhet och var du var senast. Nästa gång kan du välja **Fortsätt där du var** på startsidan. Allt sparas i webbläsaren (`localStorage`, nyckeln `mf-minne`) och skickas ingenstans. **Glöm min väg** vid kartan raderar det.
 
 ## Fyra vägskäl
 
@@ -29,7 +37,7 @@ Varje plats har kort med källor och en invändning som också syns i bilden.
 
 ## Fältet och du
 
-Tänk om medvetandet inte skapas i hjärnan, utan finns utanför, och kroppen är apparaten som tar emot det. Sex steg låter dig känna på den tanken. De utspelar sig i en och samma scen, som förvandlas medan du går. Vägen dit går från startsidan, från svaret Mottagaren, från slutet av resan och från översikten.
+Tänk om medvetandet inte skapas i hjärnan, utan finns utanför, och kroppen är apparaten som tar emot det. Sex steg låter dig känna på den tanken. De utspelar sig i en och samma scen, som förvandlas medan du går. Vägen dit går från startsidan, från svaret Mottagaren, från slutet av resan och från kartan.
 
 | Steg | Vad som händer |
 | --- | --- |
@@ -44,7 +52,7 @@ Linjerna följer en enkel regel: flödet genom varje skikt av rummet är lika st
 
 ## Tolv svar
 
-Vid sidan av resan finns en fråga: **Var finns medvetandet?** Den nås från startsidan, från slutet av resan och från översikten. Runt en människa står tolv stjärnor, en för varje svar. Rör vid en stjärna för att gå dit.
+Vid sidan av resan finns en fråga: **Var finns medvetandet?** Den nås från startsidan, från slutet av resan och från kartan. Runt en människa står tolv stjärnor, en för varje svar. Rör vid en stjärna för att gå dit.
 
 Alla svar berättas med samma medel: samma människa och samma ljus. Det enda som skiljer är var ljuset kommer ifrån. Håll fingret mot bilden så vecklar idén ut sig. Tryck på **Invändningen** så visar bilden vad kritikerna menar.
 
@@ -133,6 +141,8 @@ GitHub Pages för ett privat repo kräver en betald GitHub-plan. Annars behöver
 | `src/thinkers/scenes/*.js` | En fil per tänkare. Överst står liknelsen och vad som händer när man håller. |
 | `src/forms/` | Atom, kristall, lotus, DNA, jorden, öga, människa, galax och väv. |
 | `src/audio.js` | Ljudet, helt syntetiserat: en djup grundton och en kör av dess övertoner. `CHOIR` bestämmer vilka övertoner och vilken klocka varje steg har. |
+| `src/map.js` | Kartan: var stjärnorna står, på smal och bred skärm, och hur de ritas. Nya platser i listorna kommer med av sig själva. |
+| `src/memory.js` | Det fältet minns om besökaren mellan besöken. |
 | `src/keepsake.js` | Ritar bilden Ditt fält. |
 | `scripts/bake-figure.mjs` | Skulpterar den mediterande figuren (`npm run bake`). |
 
