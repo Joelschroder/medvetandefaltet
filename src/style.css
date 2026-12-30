@@ -28,6 +28,8 @@ h1,.name{font-weight:250;font-size:clamp(44px,12.4vw,104px);line-height:.98;lett
 
 #foot{position:absolute;left:0;right:0;bottom:0;padding:90px var(--r) calc(26px + var(--b)) var(--l);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px 18px;transition:opacity .9s;background:linear-gradient(transparent,rgba(1,2,8,.34) 55%,rgba(1,2,8,.5))}
 .start #foot,.start:not(.known) #tools,.end #foot{opacity:0;visibility:hidden}
+/* a bright floor all the way down to the words */
+[data-ch=penrose] #foot{background:linear-gradient(transparent,rgba(1,2,8,.66) 42%,rgba(1,2,8,.84))}
 #copy{opacity:0;transform:translateY(10px);filter:blur(5px);transition:opacity .38s,transform .38s,filter .38s;padding-bottom:3px}
 #copy.in{opacity:1;transform:none;filter:none;transition:opacity 1.1s,transform 1.2s var(--ease),filter 1.1s}
 h2{font-weight:280;font-size:clamp(38px,10.2vw,64px);line-height:1.02;letter-spacing:-.015em}
@@ -83,7 +85,7 @@ nav{display:flex;align-items:center;gap:4px}
 #stops button:nth-child(1){left:var(--e)}#stops button:nth-child(2){left:calc(var(--e) + (100% - 2*var(--e))/3)}#stops button:nth-child(3){left:calc(var(--e) + (100% - 2*var(--e))*2/3)}#stops button:nth-child(4){left:calc(100% - var(--e))}
 [data-ch=ratten] #text{min-height:2.7em}[data-ch=ratten] :is(#text,h2){transition:opacity .22s}[data-ch=ratten] h2.swap{opacity:0}.deep #dial{display:none}
 /* the deeper level */
-#copy{pointer-events:auto;touch-action:none;justify-self:start}
+#copy{text-shadow:0 0 16px rgba(1,2,8,.72),0 0 4px rgba(1,2,8,.62);pointer-events:auto;touch-action:none;justify-self:start}
 #ways{display:flex;flex-wrap:wrap;column-gap:20px;margin:9px 0 -10px}#but{height:44px;font-size:18px;font-weight:440;color:#a9e0c0}#try{height:44px;font-size:18px;font-weight:440;color:#a4c8ff}
 #deep{display:inline-flex;align-items:center;gap:7px;height:44px;font-size:18px;font-weight:440;color:#ffd3a1}#deep svg{width:19px;transition:transform .3s var(--ease)}#deep:hover svg{transform:translateY(-3px)}
 #where,#cards{display:none}
@@ -142,7 +144,9 @@ dialog::backdrop{background:rgba(1,2,8,.45)}dialog[open]{animation:rise .6s var(
 .row{display:block;width:100%;text-align:left;padding:11px 0 12px;border-bottom:1px solid rgba(214,226,255,.1)}
 .row span{display:block;font-size:22px;font-weight:340;line-height:1.2}.row small{display:block;font-size:16.5px;color:var(--dim);line-height:1.35;margin-top:2px}
 .row[aria-current] span::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffd3a1;margin-left:10px;vertical-align:middle}
-.row:hover span{color:#ffd3a1}
+/* as on the map: where you have been is lit, the rest is there but faint */
+#list[aria-labelledby=t-lista] .row:not(.lit,[aria-current]) span{color:rgba(243,241,236,.72)}.row em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.row:hover span,#list[aria-labelledby=t-lista] .row:hover span{color:#ffd3a1}
 /* the places by the way stand under the step they leave from */
 .sub{margin:2px 0 8px;padding:9px 0 2px 18px;border-left:2px solid rgba(255,211,161,.4)}.sub>b{display:block;font-size:16.5px;font-weight:460;color:#ffd3a1;line-height:1.3}.sub .row{padding:8px 0 9px}.sub .row:last-child{border:0}.sub .row span{font-size:20px}
 /* the map: the sheet fills the screen, and what you left behind glows through */

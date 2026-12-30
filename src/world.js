@@ -248,6 +248,7 @@ export class World {
     st.sea = damp(st.sea, (ch.sea || (this.mon?.done)) && !stage.cur ? 1 : 0, ch.answer ? 2.4 : 1.0, dt)
     st.field = damp(st.field, ch.field ? 1 : .55, 1.2, dt); st.fscale = damp(st.fscale, ch.fieldScale ?? 1.12, 1.2, dt)
     st.slit = damp(st.slit, ch.slit ? 1 : 0, 1.6, dt); st.observe = damp(st.observe, ch.slit && looking ? 1 : 0, 3.2, dt); this.observing = ch.slit && looking
+    if (ch.slit && ptr.down && st.observe > .8) this.learned = true // whoever has looked for themselves need not be told how
     const presNow = st.pres * (1 - st.sea), there = Math.max(presNow * (.5 + aw.level), stage.pres * (.4 + .5 * stage.o))
     P.uPresence.value = st.pres; P.uSea.value = st.sea * 1.02; P.uShare.value = st.share; P.uStay.value = st.stay; P.uSolid.value = st.solid; P.uGhost.value = st.ghost; P.uTwinkle.value = st.tw; P.uDual.value = st.dual; P.uPulse.value = st.pulse
     P.uFieldAmp.value = (st.field * (1 - .45 * presNow * (f?.fieldKeep ? .3 : 1))) * (1 - .82 * st.slit) * (1 - .55 * aw.level * (f?.fieldKeep ? .25 : 1)); P.uFieldScale.value = st.fscale

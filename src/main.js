@@ -4,7 +4,7 @@ import { CHAPTERS, FREE, PARTS } from './journey.js'
 import { DEPTH, KIND, PLURAL } from './depth.js'
 import { Sound } from './audio.js'
 import { drawField } from './keepsake.js'
-import { Memory } from './memory.js'
+import { Memory, KEY } from './memory.js'
 import { makeMap, STARS } from './map.js'
 import { FAMILIES } from './answers/list.js'
 import { THINKERS, THREADS, SIDES } from './thinkers/list.js'
@@ -201,13 +201,13 @@ function boot() {
   const snd = $('#snd'); const showSnd = () => { snd.setAttribute('aria-pressed', !sound.muted); snd.setAttribute('aria-label', sound.muted ? 'Slå på ljud' : 'Stäng av ljud') }
   snd.onclick = () => { sound.start(); sound.mute(!sound.muted); showSnd() }; showSnd()
   const sheet = $('#sheet'), tabs = $('#tabs'), list = $('#list'), TABS = [['karta', 'Karta'], ['lista', 'Lista'], ...Object.entries(PLURAL), ['om', 'Om']]
-  tabs.innerHTML = TABS.map(([k, n]) => `<button role="tab" data-t="${k}">${n}</button>`).join('')
+  tabs.innerHTML = TABS.map(([k, n]) => `<button role="tab" id="t-${k}" data-t="${k}" aria-controls="${k === 'karta' ? 'sky' : 'list'}">${n}</button>`).join('')
   const show = k => {
-    for (const b of tabs.children) { const on = b.dataset.t === k; b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }) }
+    for (const b of tabs.children) { const on = b.dataset.t === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }) }
     sky.hidden = k !== 'karta'; list.hidden = !sky.hidden; if (!sky.hidden) return chart.open(i ? CHAPTERS[i].id : mem.last)
-    list.scrollTop = 0
+    list.scrollTop = 0; list.setAttribute('aria-labelledby', 't-' + k)
     if (k === 'om') { list.innerHTML = ''; list.append($('#about').content.cloneNode(true)); return }
-    const row = (go, a, b) => `<button class="row" data-go="${go}"${go === CHAPTERS[i].id ? ' aria-current="step"' : ''}><span>${a}</span><small>${b}</small></button>`
+    const row = (go, a, b) => `<button class="row${mem.seen[go] ? ' lit' : ''}" data-go="${go}"${go === CHAPTERS[i].id ? ' aria-current="step"' : ''}><span>${a}${mem.seen[go] ? '<em>, besökt</em>' : ''}</span><small>${b}</small></button>`
     const nest = (id, name) => { const two = roads(id); return two.length ? `<div class="sub">${name ? `<b>${name}</b>` : ''}${two.map(t => row(t.id, t.thinker ? `<i style="--k:${SIDES[t.side][1]}"></i>${t.title}` : t.title, t.thinker ? `${t.role}. ${t.short}` : t.short)).join('')}</div>` : '' }
     if (k === 'lista') {
       list.innerHTML = '<h2>Resan</h2>' + PARTS.map(([name, ids]) => `<h3>${name}</h3>` + ids.map(id => { const c = CHAPTERS[at(id)]; return row(id, c.title, c.text) + nest(id, DIMENSIONS[id]) }).join('')).join('')
@@ -216,6 +216,7 @@ function boot() {
         + `<h2>Tolv svar</h2>${row('svaren', 'Var finns medvetandet?', 'Frågan, med svaren runt omkring.')}<p class="key">${Object.values(SIDES).map(([n, c]) => `<span><i style="--k:${c}"></i>${n}</span>`).join('')}</p>`
         + FAMILIES.map(([name, ids]) => `<h3>${name}</h3>` + ids.map(id => { const c = CHAPTERS[at(id)]; return row(id, c.title, `${c.school}. ${c.short}`) + nest(id) }).join('')).join('')
         + `<h3>Till sist</h3>${row('samtalet', 'Samtalet', 'Alla i en ring, och trådarna mellan dem.')}`
+      if (i > 1) list.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }) // the list opens where you are
       return
     }
     const kinds = ids => ids.map(id => (DEPTH[id] ?? []).map((d, j) => d.k === k ? row(id + '/' + (j + 1), d.h ?? `”${d.q}”`, d.q ? d.by : CHAPTERS[at(id)].title) : '').join('')).join('')
@@ -225,6 +226,7 @@ function boot() {
   const chart = makeMap(sky, { mem, still, go: leave, forgot() { world.given = mem.given; taken.clear(); from = before = 0; welcome() } })
   $('#map').onclick = () => { mem.save(); sheet.showModal(); show('karta'); sky.focus({ preventScroll: true }) }
   tabs.onclick = e => { const k = e.target.dataset.t; if (k) show(k) }
+  tabs.onkeydown = e => { const n = TABS.length, at = [...tabs.children].indexOf(e.target), to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: n - 1 }[e.key]; if (at < 0 || to === undefined) return; e.preventDefault(); const b = tabs.children[(to + n) % n]; show(b.dataset.t); b.focus() }
   list.onclick = e => { const b = e.target.closest('[data-go]'); if (b) leave(b.dataset.go) }
   sheet.onclick = e => { if (e.target === sheet || e.target.closest('.close')) sheet.close() }
   function visit(h, push = true) { const [id, j] = h.split('/'), n = at(id); if (n < 0) return false; go(n, push); if (j) open(j - 1); else shut(); return true }
@@ -274,6 +276,14 @@ function boot() {
 
   // ---- loop
   let prev = 0, acc = 0, n = 0, hot = 0, seen = false
+  addEventListener('storage', e => { if (e.key !== KEY) return; if (e.newValue) mem.join(e.newValue); else { mem.blank(); world.given = mem.given; taken.clear(); from = before = 0 } welcome() })
+  // a phone may take the graphics back while you are in another app. Then the page starts over, at the place where you were, instead of staying black.
+  canvas.addEventListener('webglcontextlost', () => {
+    mem.save(); let ago = 1e9; try { ago = Date.now() - (sessionStorage.getItem('mf-om') ?? 0) } catch {}
+    if (ago < 20000) return
+    const again = () => { if (document.hidden) return; try { sessionStorage.setItem('mf-om', Date.now()) } catch {} location.reload() }
+    document.addEventListener('visibilitychange', again); setTimeout(again, 400)
+  })
   addEventListener('pagehide', () => mem.save()); document.addEventListener('visibilitychange', () => document.hidden && mem.save())
   const ui = () => {
     const c = CHAPTERS[i], w = world

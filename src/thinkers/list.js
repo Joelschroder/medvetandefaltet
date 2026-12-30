@@ -43,7 +43,7 @@ export const THINKERS = [
 
   T('jung', 'oarna', 'ut', 'Jung', 'Psykiater, 1875 till 1961', 'Vi är blommor på samma rot.', 'Blomman vi ser vissnar.', 'Roten finns kvar.',
     { cam: [5.9, .14, .15, .62], cam2: [7.0, .02, .30, -.02], fit: 1.68, hold: 4.2, pal: { mid: '#0a1420', hor: '#d88aa0', glow: .5, a: '#4f7a78', b: '#ffd8d8', acc: '#ffc080', line: '#90b8b0', obj: '#c890a0', lines: .5 } }),
-  T('tagore', 'oarna', 'in', 'Tagore', 'Poet, 1861 till 1941', 'Samma ström går genom allt.', 'Strömmen som går i dina ådror', 'går genom gräset, bladen och vågorna.',
+  T('tagore', 'oarna', 'in', 'Tagore', 'Poet, 1861 till 1941', 'Samma ström går genom allt.', 'En ström av liv går i dina ådror.', 'Samma ström går genom gräs, blad och vågor.',
     { cam: [6.6, .12, .2, -.25], cam2: [7.4, .16, .5, -.32], fit: 1.65, pal: { mid: '#06181c', hor: '#f0b070', glow: .55, a: '#2f8a78', b: '#ffeab8', acc: '#ffb85c', line: '#8ad8b8', obj: '#8ac8a0', lines: .7 } }),
 
   T('schopenhauer', 'virveln', 'ut', 'Schopenhauer', 'Filosof, 1788 till 1860', 'Dropparna faller, regnbågen står stilla.', 'Dropparna byts ut hela tiden.', 'Regnbågen står stilla.',
@@ -53,7 +53,7 @@ export const THINKERS = [
 
   T('schrodinger', 'lyktan', 'ut', 'Schrödinger', 'Fysiker, 1887 till 1961', 'Ett berg, sett från två dalar.', 'Två dalar, och i var och en sitt eget berg.', 'Det var samma topp.',
     { cam: [7.6, .07, .0, .24], cam2: [7.4, .09, .10, .22], fit: 1.8, hold: 4.2, pal: { mid: '#10142c', hor: '#c8a0c8', glow: .5, a: '#5a6ac8', b: '#ffe0d0', acc: '#ffb888', line: '#a8b4f0', obj: '#b0a0d8', stars: .5, lines: .5 }, pal2: { mid: '#1a1a38', hor: '#ffc090', glow: .85 } }),
-  T('eckhart', 'lyktan', 'in', 'Eckhart', 'Munk och mystiker, omkring 1260 till 1328', 'Ögat som ser och ögat som blir sett är ett.', 'Ögat jag ser Gud med', 'är samma öga som Gud ser mig med.',
+  T('eckhart', 'lyktan', 'in', 'Eckhart', 'Munk och mystiker, omkring 1260 till 1328', 'Ögat som ser och ögat som blir sett är ett.', 'Med mitt öga ser jag Gud.', 'Med samma öga ser Gud mig.',
     { cam: [6.6, .02, .0, .20], fit: 1.6, hold: 4, pal: { mid: '#0c0c20', hor: '#c89858', glow: .4, a: '#6a68b8', b: '#ffe4b8', acc: '#ffc070', line: '#c0a888', obj: '#c8a070', stars: .4, lines: .5 } }),
 
   T('uexkull', 'skarmen', 'ut', 'Uexküll', 'Biolog, 1864 till 1944', 'Varje djur bor i sin egen bubbla.', 'Runt varje varelse finns en såpbubbla.', 'I varje bubbla är ängen en ny värld.',
