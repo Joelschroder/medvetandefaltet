@@ -59,6 +59,17 @@ const CHOIR = {
   andetaget: [[1, .6, .7, .4, 0, .4, .2, 0, 0], 'voice'],
   maskinen: [[.6, 0, .4, .6, .4, 0, .4, .3, .2], 'glass'],
   flocken: [[1, .5, .7, .5, .2, .4, .3, .1, .1], 'petal'],
+  bollen: [[.9, 0, .6, .2, 0, 0, .3, 0, 0], 'pluck'],
+  stentradgarden: [[.8, 0, .7, .3, 0, 0, 0, 0, .1], 'bowl'],
+  klangen: [[.5, 0, .2, .2, 0, 0, 0, 0, 0], 'glass'],
+  mandalan: [[1, .5, .7, .5, 0, .3, .2, 0, .1], 'bowl'],
+  skogen: [[.9, .3, .6, .4, .3, 0, .2, .2, 0], 'globe'],
+  valsangen: [[.6, 0, .3, .2, 0, 0, 0, 0, 0], 'globe'],
+  fargen: [[.8, .4, .6, .6, .3, .4, .4, .2, .3], 'light'],
+  flojten: [[.6, 0, .4, .2, 0, 0, 0, 0, 0], 'voice'],
+  narkosen: [[.6, 0, .3, .3, 0, 0, .2, 0, .3], 'glass'],
+  klardrommen: [[1, .4, .6, .6, .5, .3, .3, .3, .2], 'light'],
+  hemma: [[1, .6, .7, .6, .3, .4, .4, .2, .3], 'bowl'],
   // the thinkers keep the tone of their answer: clear and struck on one road, sung and a fourth higher on the other
   ut: [[.8, 0, .6, .6, .4, 0, .4, 0, .2], 'glass'],
   in: [[1, .5, .7, .4, 0, .4, .2, .15, 0], 'voice']
@@ -72,6 +83,13 @@ const BELL = {
   voice: { p: [[1, 1, 4.2], [2, .32, 3], [3, .14, 2.2], [4, .06, 1.6]], a: .09, o: 1 },
   pluck: { p: [[1, 1, 1.1], [2, .4, .6], [3, .18, .4]], a: .003, o: 1, echo: .19 },
   light: { p: [[1, 1, 5], [2, .4, 4], [3, .22, 3.2], [4, .12, 2.6]], a: .22, o: 1 }
+}
+
+// One voice of its own, for the places where the picture is a sound. p: [partial, loudness]. air: breath. vib: how much it trembles. slide: seconds to glide.
+const SOLO = {
+  metal: { p: [[1, 1], [2, .10], [3.01, .05]], air: 0, vib: 0, slide: .05, wet: .5 },
+  flute: { p: [[1, .9], [2, .34], [3, .20], [4, .05]], air: .55, vib: .006, slide: .035, wet: .9 },
+  whale: { p: [[1, 1], [2, .42], [3, .22], [4, .10]], air: .05, vib: .004, slide: .06, wet: 1.5 }
 }
 
 export class Sound {
@@ -117,6 +135,7 @@ export class Sound {
     // the noise between two stations
     this.snowF = x.createBiquadFilter(); this.snowF.type = 'bandpass'; this.snowF.frequency.value = 2400; this.snowF.Q.value = .8; this.snow = gain(0); ns.connect(this.snowF).connect(this.snow).connect(this.out)
 
+    this.ns = ns; this.solos = {}
     this.voice(this.id, .05)
     this.out.gain.setTargetAtTime(this.muted ? 0 : .8, t, 1.6)
     if (x.state !== 'running') x.resume()?.catch?.(() => {})
@@ -153,6 +172,24 @@ export class Sound {
     const x = this.ctx, t = x.currentTime, o = x.createOscillator(), e = x.createGain(); o.frequency.setValueAtTime(3400, t); o.frequency.exponentialRampToValueAtTime(1250, t + .05)
     e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + .006); e.gain.exponentialRampToValueAtTime(1e-4, t + .08); o.connect(e); e.connect(this.rev); e.connect(this.out); o.start(t); o.stop(t + .1)
   }
+  // v: { kind, f, g } or nothing. f in Hz, g 0..1. Called on every frame; the voice is made the first time it is needed.
+  solo(v) {
+    if (!this.ctx) return
+    const x = this.ctx, t = x.currentTime; for (const [k, s] of Object.entries(this.solos)) if (k !== v?.kind && s.on) { s.on = 0; s.out.gain.setTargetAtTime(0, t, .18) }
+    if (!v || (v.g < .003 && !this.solos[v.kind]?.on)) return
+    const K = SOLO[v.kind]; let s = this.solos[v.kind]
+    if (!s) {
+      const gain = g => { const n = x.createGain(); n.gain.value = g; return n }; s = this.solos[v.kind] = { out: gain(0), on: 0, at: 0 }
+      const lfo = x.createOscillator(); lfo.frequency.value = 4.7; lfo.start()
+      s.o = K.p.map(([m, a]) => { const o = x.createOscillator(), g = gain(a), l = gain(0); o.frequency.value = v.f * m; lfo.connect(l).connect(o.frequency); o.connect(g).connect(s.out); o.start(); return [o, m, l] })
+      if (K.air) { s.air = x.createBiquadFilter(); s.air.type = 'bandpass'; s.air.Q.value = 2.2; this.ns.connect(s.air).connect(gain(K.air)).connect(s.out) }
+      s.out.connect(this.out); s.out.connect(gain(K.wet)).connect(this.rev)
+    }
+    if (t - s.at < .016) return; s.at = t; s.on = 1
+    for (const [o, m, l] of s.o) { o.frequency.setTargetAtTime(v.f * m, t, K.slide); l.gain.setTargetAtTime(v.f * m * K.vib, t, .2) }
+    s.air?.frequency.setTargetAtTime(v.f * 2, t, K.slide); s.out.gain.setTargetAtTime(v.g * .16, t, .06)
+  }
+  hush(k) { if (!this.ctx || this.muted || k === this.hushed) return; this.hushed = k; this.out.gain.setTargetAtTime(.8 * (1 - k), this.ctx.currentTime, k ? .05 : .5) } // all sound gone, at once
   static(k, v, even) { // even: rain, not a radio
     if (!this.ctx || (!k && !this.hiss)) return
     const t = this.ctx.currentTime; if (k && t - (this.st ?? 0) < .04) return; this.st = t; this.hiss = k > .002 ? k : 0

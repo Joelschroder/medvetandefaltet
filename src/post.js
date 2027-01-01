@@ -39,7 +39,7 @@ export class Post {
         o=vec4(mix(texture(base,vUv).rgb,s/16.,mixv),1.);
       }`, { t: { value: null }, base: { value: null }, px: { value: new THREE.Vector2() }, mixv: { value: .7 } })
     this.final = mat(NOISE + /* glsl */`
-      uniform sampler2D t,b0,d0,d1; uniform vec2 res,focus; uniform float bloom,blur,time,fade,expo,aspect,lift;
+      uniform sampler2D t,b0,d0,d1; uniform vec2 res,focus; uniform float bloom,blur,time,fade,expo,aspect,lift; uniform vec4 hue; // hue: where colour begins, how far it has reached, and whether it is missing at all
       vec3 tone(vec3 x){ // filmic with soft highlight desaturation
         float m=max(x.r,max(x.g,x.b)); x=mix(x,vec3(m),smoothstep(1.2,9.,m)*.75);
         return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
@@ -54,6 +54,7 @@ export class Post {
         c=mix(c,texture(b0,vUv).rgb,bloom);
         c*=expo*(1.-.42*smoothstep(.45,1.25,length((vUv-.5)*vec2(min(aspect,1.),1.)*1.5)));
         c=tone(c+lift);
+        if(hue.w>.001){ vec2 w=(vUv-hue.xy)*vec2(aspect,1.); float g=dot(c,vec3(.25,.62,.13)), e=length(w)+.05*sin(atan(w.y,w.x)*5.+time*.6)*min(hue.z,1.); c=mix(c,mix(c,vec3(g),smoothstep(hue.z-.22,hue.z+.05,e)),hue.w); }
         c=pow(c,vec3(1./2.2));
         float n=hash12(gl_FragCoord.xy+fract(time*7.13)*vec2(613.,411.))+hash12(gl_FragCoord.yx+fract(time*5.7)*vec2(211.,97.))-1.;
         c+=n*(.012+.012*(1.-c));
@@ -61,7 +62,7 @@ export class Post {
       }`, {
       t: { value: null }, b0: { value: null }, d0: { value: null }, d1: { value: null }, res: { value: new THREE.Vector2() },
       focus: { value: new THREE.Vector2(.5, .58) }, bloom: { value: .16 }, blur: { value: 1 }, time: { value: 0 }, fade: { value: 0 },
-      expo: { value: 1 }, aspect: { value: 1 }, lift: { value: 0 }
+      expo: { value: 1 }, aspect: { value: 1 }, lift: { value: 0 }, hue: { value: new THREE.Vector4(0, 0, 9, 0) }
     })
   }
   setSize(w, h) {

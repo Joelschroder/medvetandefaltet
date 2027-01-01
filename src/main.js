@@ -21,7 +21,7 @@ if (world) boot()
 
 function boot() {
   const sound = new Sound()
-  let called = 0, i = -1, textKey = ''
+  let called = 0, rung = 0, i = -1, textKey = ''
   const title = $('#title'), text = $('#text'), kick = $('#kick'), copy = $('#copy'), next = $('#next'), back = $('#back'), hint = $('#hint'), pick = $('#pick'), ring = $('#ring')
   const at = id => CHAPTERS.findIndex(c => c.id === id), last = at('ditt-falt'), ASK = at('svaren'), LAST = at('samtalet'), TRY = at(LAB[0].id), LABEND = at(LAB.at(-1).id), steps = at('aterkomsten'), JOURNEY = PARTS.flatMap(p => p[1])
   const buzz = ms => { if (!still) try { navigator.vibrate?.(ms) } catch {} } // a small tick in the hand, where the phone can
@@ -291,7 +291,7 @@ function boot() {
     // a place you have given a moment is lit on the map from now on, and the word up there glows to say so
     if (i && !mem.seen[c.id] && (w.chT > 6 || (w.given[c.id] ?? 0) > 1.2) && mem.light(c.id)) { const m = $('#map'); m.classList.remove('lit'); void m.offsetWidth; m.classList.add('lit') }
     // the words answer once the step has been given attention, and stay a while after
-    if (c.text2) { const b = c.answer ? w.stage.told : c.slit ? w.observing : c.tunnel ? w.returned : (seen = w.aw.level > (seen ? .3 : .6)); say(c.title, b ? c.text2 : c.text, c.id + (b ? 2 : '')) }
+    if (c.text2) { const own = c.place && w.stage.cur?.id === c.id && w.stage.pres > .6 && w.stage.cur.says?.(w.stage), b = own || own === '' ? 0 : c.answer ? w.stage.told : c.slit ? w.observing : c.tunnel ? w.returned : (seen = w.aw.level > (seen ? .3 : .6)); say(c.title, own || (b ? c.text2 : c.text), c.id + (own || (b ? 2 : ''))) }
     // the roads show themselves when the idea has had its say, and then they stay
     if (w.paths.live.some(Boolean)) { // in an answer the picture has to be there, in the journey the form, and in the open field it is enough to stay
       const there = c.answer ? w.stage.pres : c.form ? (w.next ? 0 : w.st.pres) : w.chT / 4, told = c.answer ? w.stage.settled || w.chT > 11 : c.form ? w.aw.settled || w.chT > 16 : w.st.hold > 2.4 || w.chT > 10
@@ -302,6 +302,7 @@ function boot() {
       if (k === heard) since = w.t; else if (w.t - since > (k < 0 ? .28 : .10)) { heard = k; const on = k >= 0; if (on) { sound.voice('st' + k); if (d.touched) { sound.star(k * 2); buzz(10) } range.setAttribute('aria-valuetext', DIAL[k][0]) } copy.setAttribute('aria-live', d.touched ? 'polite' : 'off'); text.classList.add('swap'); title.classList.add('swap'); clearTimeout(words.t); words.t = setTimeout(() => { if (CHAPTERS[i] === c) { title.textContent = on ? DIAL[k][0] : 'Ratten'; text.textContent = on ? DIAL[k][1] : HISS } text.classList.remove('swap'); title.classList.remove('swap') }, 200); [...stops.children].forEach((b, j) => b.classList.toggle('on', j === k)) }
     }
     { const n = w.stage.cur?.calls ?? 0; if (n !== called) { if (n > called && c.answer) sound.chirp(.012 + .010 * w.stage.pres); called = n } }
+    { const r = w.stage.cur?.rang; if (r && r.n !== rung) { rung = r.n; if (c.answer && w.stage.pres > .5) sound.bell(r.m, r.g) } sound.solo(c.place && w.stage.pres > .4 ? w.stage.cur?.tone : null); sound.hush(c.place && w.stage.cur?.shade < .5 ? 1 : 0) }
     sound.static(c.lab ? w.hiss ?? 0 : w.stage.cur?.rain ?? 0, c.lab ? w.dial?.v ?? 0 : 2.4, !c.lab)
     const lonely = !w.ptr.down && !w.auto && (!w.learned || (c.tunnel && !w.peak)) && ((c.form && !c.free && !w.next && w.formT > 1.6 && w.aw.level < .3) || (c.slit && w.chT > 2.6 && w.st.observe < .2 && w.idle < 6.5) || (c.tunnel && w.chT > 2.4 && w.st.near < .1 && w.idle < 5) || (c.answer && !c.ask && !c.dial && w.chT > 2.6 && w.stage.pres > .75 && w.stage.open < .04 && w.idle < 6)) && card < 0
     hint.classList.toggle('in', !!lonely)

@@ -13,6 +13,7 @@ import { Stage } from './answers/stage.js'
 import { Paths } from './thinkers/paths.js'
 import { Flow } from './flow.js'
 
+const lerp = (a, b, t) => a + (b - a) * t
 const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt)
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x) }
@@ -57,7 +58,7 @@ export class World {
     this.forms = {}; this.loadTex = async (u, srgb) => { const o = URL.createObjectURL(await (await fetch(base + u)).blob()), t = await new THREE.TextureLoader().loadAsync(o); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t }
     this.t = 0; this.ch = CHAPTERS[0]; this.i = 0; this.chT = 0
     this.c = { d: 9, p: .06, y: -.4, ty: -.75, fit: 0 }
-    this.yaw = 0; this.yawV = 0; this.camYaw = -.4
+    this.yaw = 0; this.yawV = 0; this.camYaw = -.4; this.roam = 0
     this.st = { pres: 0, sea: 1, observe: 0, slit: 0, field: 0, fscale: 1, att: 0, hold: 0, share: .7, stay: .1, solid: 1, tw: 0, ghost: .22, dual: 0, pulse: 0, awk: 0, tunnel: 0, near: 0, vel: 0, travel: 0, deep: 0 }
     this.ptr = { x: 0, y: 0, down: false, seen: false, px: 0, py: 0 }
     this.idle = 0; this.touched = false; this.fade = 0; this.fadeT = 0; this.shift = [0, .08]
@@ -181,9 +182,10 @@ export class World {
     }
     st.deep = damp(st.deep, this.deep ? 1 : 0, 1.7, dt)
 
-    // ---- camera
-    const asp = this.cam.aspect, [d0, p0, y0, ty] = ch.cam2 ? ch.cam.map((v, i) => v + (ch.cam2[i] - v) * stage.o) : ch.cam, tv = Math.tan(this.cam.fov * Math.PI / 360)
-    const fit = ch.fit ? Math.max(d0, ch.fit / (tv * asp)) : d0 * (asp < 1 ? 1.15 : 1)
+    // ---- camera. In some places you walk around with your finger
+    this.roam = damp(this.roam, ch.roam && looking && !this.doubt ? (auto ? Math.sin(this.chT * .55) : ptr.x) * ch.roam : 0, looking ? 1.9 : .8, dt)
+    const asp = this.cam.aspect, [d0, p0, y1, ty] = (ch.cam2 ? ch.cam.map((v, i) => v + (ch.cam2[i] - v) * stage.o) : ch.cam).map((v, i) => ch.cam3 ? v + (ch.cam3[i] - v) * smooth(stage.doubt) : v), y0 = y1 + this.roam, tv = Math.tan(this.cam.fov * Math.PI / 360)
+    const F = lerp(lerp(ch.fit ?? 0, ch.fit2 ?? ch.fit ?? 0, stage.o), ch.fit3 ?? ch.fit2 ?? ch.fit ?? 0, ch.cam3 ? smooth(stage.doubt) : 0), fit = ch.fit ? Math.max(d0, F / (tv * asp)) : d0 * (asp < 1 ? 1.15 : 1)
     const k = this.chT < .1 && this.t < .3 ? 1e3 : .95
     c.k = Math.min(1, (c.k ?? 1) + dt * .5)
     c.d = damp(c.d, fit, k, dt); c.p = damp(c.p, p0, k, dt); c.ty = damp(c.ty, ty, k, dt)
@@ -265,12 +267,13 @@ export class World {
     // ---- palette
     const p = this.pal, q = this.palT, kc = 1 - Math.exp(-dt * (this.mon?.done ? .55 : 1.2)), O = this.palO, ok = O ? stage.o : 0 // some skies change as the answer opens
     for (const n of COLS) p[n].lerp(ok ? this.tmpC.copy(q[n]).lerp(O[n], ok) : q[n], kc); for (const n of NUMS) p[n] += (q[n] + (ok ? (O[n] - q[n]) * ok : 0) - p[n]) * kc
-    S.uSwell.value = p.swell; S.uStars.value = p.stars; S.sky.uGlow.value = p.glow * (1 + .06 * Math.sin(this.t * .5))
-    const su = this.sea.material.uniforms; su.uDeep.value.copy(p.deep); su.uLine.value.copy(p.line); su.uLines.value = p.lines; su.uObjCol.value.copy(p.obj)
-    su.uObj.value.set(0, 0, 0, (.10 + .5 * there) * (1 - st.sea)); su.uSlit.value = st.slit; su.uObserve.value = st.observe; su.uCam.value.set(this.cam.position.x * .6, this.cam.position.z * .6)
+    const lit = 1 - (stage.cur?.dim ?? 0) * stage.pres // a scene may turn the evening down
+    S.uSwell.value = p.swell; S.uStars.value = p.stars * lit; S.sky.uGlow.value = p.glow * lit * (1 + .06 * Math.sin(this.t * .5))
+    const su = this.sea.material.uniforms; su.uDeep.value.copy(p.deep); su.uLine.value.copy(p.line); su.uLines.value = p.lines * lit; su.uObjCol.value.copy(p.obj)
+    su.uObj.value.set(0, 0, 0, (.10 + .5 * there) * (1 - st.sea) * lit); su.uSlit.value = st.slit; su.uObserve.value = st.observe; su.uCam.value.set(this.cam.position.x * .6, this.cam.position.z * .6)
     P.uFieldA.value.copy(p.a); P.uFieldB.value.copy(p.b); P.uAccent.value.copy(p.acc)
     this.key.color.copy(p.key); this.rim.color.copy(p.b); this.hemi.groundColor.copy(p.obj); this.hemi.color.copy(p.mid)
-    const fu = this.post.final.uniforms; fu.fade.value = this.fade; fu.expo.value = p.expo; fu.lift.value = p.lift; fu.blur.value = damp(fu.blur.value, ch.slit || ch.id === 'faltet' ? .55 : 1, 1, dt)
+    const fu = this.post.final.uniforms; fu.fade.value = this.fade * (stage.cur?.shade ?? 1); const hue = stage.cur?.hue; fu.hue.value.set(hue?.[0] ?? 0, hue?.[1] ?? 0, hue?.[2] ?? 9, hue ? stage.pres : 0); fu.expo.value = p.expo; fu.lift.value = p.lift; fu.blur.value = damp(fu.blur.value, ch.slit || ch.id === 'faltet' ? .55 : 1, 1, dt)
   }
 
   render() {
