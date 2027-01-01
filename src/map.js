@@ -18,7 +18,7 @@ export const whole = mem => OTHERS.every(id => mem.seen[id]) || !!mem.seen[LAST]
 
 const TAU = Math.PI * 2, GOLD = [255, 211, 161], NIGHT = [150, 176, 255]
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), ink = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`
-export const colour = id => { const c = chapter[id]; return rgb(c.side ? SIDES[c.side][1] : c.tunnel || c.lab ? c.pal.acc : c.pal.obj) }
+export const colour = id => { const c = chapter[id]; return rgb(c.home ? '#ffdcae' : c.side ? SIDES[c.side][1] : c.tunnel || c.lab ? c.pal.acc : c.pal.obj) }
 const rng = a => () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 
 // a soft curve through points
@@ -49,16 +49,16 @@ function tall(W, top, home) {
   heads.push(['Tolv svar', cx, y]); at.svaren = [cx, y + 118, 't']; const key = [cx, y + 36]; y = spine(ANSWERS, y + 184, 92, 96)
   at.samtalet = [cx, y + 6, 'b']; const chain = ['svaren', ...ANSWERS, 'samtalet']; for (let i = 0; i < chain.length - 1; i++) lines.push([null, [chain[i], chain[i + 1]], GOLD])
   // every thread keeps to the edge until it is down where they all meet
-  if (home) { y += 250; at[LAST] = [cx, y, 'b']; OTHERS.forEach((id, k) => { const [x, v] = at[id], d = x < cx - 1 || (Math.abs(x - cx) < 30 && k % 2) ? -1 : 1, e = cx + d * (cx - 6 - (k * 7 % 15)); lines.push([through([[x, v], [lerp(x, e, .72), v + 60], [e, Math.min(v + 190, y - 210)], [lerp(cx, e, .8), y - 130], [lerp(cx, e, .22), y - 46], [cx, y]]), [id, LAST], [255, 214, 168], .30]) }) }
+  if (home) { y += 250; at[LAST] = [cx, y, 'b']; OTHERS.forEach((id, k) => { const [x, v] = at[id], d = x < cx - 1 || (Math.abs(x - cx) < 30 && k % 2) ? -1 : 1, e = cx + d * (cx - 6 - (k * 7 % 15)); lines.push([v > y - 400 ? bow([x, v], [lerp(x, e, .8), y - 70], [cx, y]) : [...bow([x, v], [e, v + 40], [e, v + 150]), ...bow([e, y - 230], [lerp(cx, e, .86), y - 50], [cx, y])], [id, LAST], [255, 214, 168], .30]) }) }
   return { at, lines, heads, key, h: y + 86, paths: [all, chain], loop: LAB.map(c => c.id) }
 }
 function wide(W, H, home) {
   const at = {}, lines = [], heads = [], all = [...JOURNEY, ...END], k = Math.min(1.42, Math.max(1, H / 715)), x0 = Math.max(70, W * .055), dx = (W - x0 - Math.max(178, W * .125)) / 6, dy = 45 * k, rows = [112 * k, 112 * k + 139 * k]
-  // the river runs to the right, turns, and comes back
+  // the river runs to the right, turns, and comes back. Where it turns the side roads leave it at once, so that they do not run together.
   heads.push(['Resan', x0 + 8, 20 * k])
   all.forEach((id, n) => {
     const r = n < 7 ? 0 : 1, c = r ? 13 - n : n, x = x0 + c * dx + (r ? 14 : 0), y = rows[r] + Math.sin(c * 1.5 + r * 2) * 7 * k; at[id] = [x, y, 'r']
-    two(id).forEach(t => { const d = t.side === 'ut' ? -1 : 1, q = at[t.id] = [x + 46 * Math.min(1.25, k), y + d * dy, 'r']; lines.push([Array.from({ length: 17 }, (_, i) => { const t = i / 16; return [x + (q[0] - x) * t * t, y + (q[1] - y) * (1.5 * t - .5 * t * t)] }), [id, t.id], rgb(SIDES[t.side][1])]) })
+    two(id).forEach(t => { const d = t.side === 'ut' ? -1 : 1, q = at[t.id] = [x + 46 * Math.min(1.25, k), y + d * dy, 'r']; const bend = id === 'varlden' || id === 'betraktaren' ? 1 : 0; lines.push([Array.from({ length: 17 }, (_, i) => { const t = i / 16, e = 1.5 * t - .5 * t * t, [a, b] = bend ? [e, t * t] : [t * t, e]; return [x + (q[0] - x) * a, y + (q[1] - y) * b] }), [id, t.id], rgb(SIDES[t.side][1])]) })
   })
   for (let i = 0; i < all.length - 1; i++) lines.push([null, [all[i], all[i + 1]], GOLD])
   // the eye: six answers to the right, going down, and six to the left, going up. The people stand along the lids.
@@ -71,7 +71,7 @@ function wide(W, H, home) {
   // to the right of it the field and you, to the left the place where the river ends
   const side = (ex - rx - 118) / 2, lx = W - side - 4, ly = ey + 8; LAB.forEach((c, n) => { const a = -Math.PI / 2 + n / 6 * TAU; at[c.id] = [lx + Math.cos(a) * 76, ly + Math.sin(a) * 88, 'b'] }); heads.push(['Fältet<br>och du', lx, ly - 22])
   const hx = Math.max(158, side), hy = y0 + 62 * k; if (home) { at[LAST] = [hx, hy, 'b']; OTHERS.forEach(id => { const [x, y] = at[id]; lines.push([bow([x, y], [x + (hx - x) * .55, y < hy ? Math.max(y, hy - 84) : Math.min(y, hy + 60)], [hx, hy]), [id, LAST], [255, 214, 168], .22]) }) }
-  return { at, lines, heads, key: [x0 + 190 * Math.min(1.2, k), 25 * k], h: H, paths: [all], loop: LAB.map(c => c.id), lids: order, note: [hx, hy + 62 * k] }
+  return { at, lines, heads, key: [x0 + 190 * Math.min(1.2, k), 25 * k], h: H, paths: [all], loop: LAB.map(c => c.id), lids: order, note: [hx, hy + 62 * k, Math.min(290, Math.max(236, (ex - rx - 122 - hx) * 2))] }
 }
 // the same sky without names, for the place where you look at it with your own eyes: x from -1 to 1, y from 0 at the bottom to 1
 export function constellation() {
@@ -107,6 +107,7 @@ export function makeMap(root, { mem, go, still, forgot }) {
     const mean = STARS.reduce((a, id) => a + (mem.given[id] ?? 0), 0) / Math.max(1, STARS.filter(lit).length)
     for (const [id, [x, y]] of Object.entries(m.at)) {
       const c = colour(id), big = chapter[id].side || chapter[id].lab ? .78 : id === LAST ? 1.7 : id === 'svaren' || id === 'samtalet' ? 1.2 : 1
+      if (id === LAST && !lit(id)) { const h = l.createRadialGradient(x, y, 0, x, y, 40); for (const [s, a] of [[0, .9], [.12, .4], [.4, .10], [1, 0]]) h.addColorStop(s, ink(c, a)); l.fillStyle = h; l.beginPath(); l.arc(x, y, 40, 0, TAU); l.fill(); dot(x, y, 3.4, 'rgba(255,246,230,1)'); continue }
       if (!lit(id)) { dot(x, y, 2.1 * big, ink([190, 206, 255], .75)); g.lineWidth = 1; g.strokeStyle = ink(NIGHT, .30); g.beginPath(); g.arc(x, y, 6.5 * big, 0, TAU); g.stroke(); continue }
       const f = reach(mem.given[id] ?? 0, mean), r = (24 + 24 * f) * big, h = l.createRadialGradient(x, y, 0, x, y, r); for (const [s, a] of [[0, .95], [.10, .55], [.28, .22], [.6, .06], [1, 0]]) h.addColorStop(s, ink(c, a * (.7 + .3 * f)))
       l.fillStyle = h; l.beginPath(); l.arc(x, y, r, 0, TAU); l.fill(); const s = (9 + 10 * f) * big
@@ -122,11 +123,11 @@ export function makeMap(root, { mem, go, still, forgot }) {
     const n = STARS.filter(id => mem.seen[id]).length, home = whole(mem), all = n === STARS.length; count.textContent = !n ? 'Än är ingen tänd.' : all ? `Alla ${n} är tända.` : `${n} av ${STARS.length} är ${n === 1 ? 'tänd' : 'tända'}.` + (home ? ' Nu syns den sista.' : ''); note.firstChild.textContent = all ? 'Varje stjärna är en plats, och du har varit på alla.' : `Varje stjärna är en plats. Den tänds när du har varit där en stund.${home ? '' : ' Den sista syns när alla andra är tända.'}`
     note.style.cssText = key.style.cssText = ''
     const m = big ? wide(W, H, home) : tall(room, note.offsetHeight + 34, home); air.style.height = m.h + (big ? 0 : 118) + 'px'
-    if (m.note) { note.style.left = m.note[0] + 'px'; note.style.top = m.note[1] + 'px' }
+    if (m.note) { note.style.left = m.note[0] + 'px'; note.style.top = m.note[1] + 'px'; note.style.width = forget.style.width = m.note[2] + 'px' } else forget.style.width = ''
     key.style.left = m.key[0] + 'px'; key.style.top = m.key[1] + 'px'
     forget.hidden = !n; forget.style.left = (big ? m.note[0] : room / 2) + 'px'; forget.style.top = (big ? note.offsetTop + note.offsetHeight + 10 : m.h) + 'px'
     // names in the order you would walk
-    const star = id => { const c = chapter[id], [x, y, d] = m.at[id], on = mem.seen[id], me = id === here; return `<button class="${d}${c.side || c.lab ? ' s' : ''}${id === LAST ? ' last' : ''}${on ? ' on' : ''}${me ? ' me' : ''}" data-go="${id}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"${me ? ' aria-current="step"' : ''} aria-label="${NAME[id] ?? c.title}${on ? ', besökt' : ''}">${me ? '<i></i>' : ''}<span>${NAME[id] ?? c.title}${me ? '<small>Du är här</small>' : ''}</span></button>` }
+    const star = id => { const c = chapter[id], [x, y, d] = m.at[id], on = mem.seen[id], me = id === here; return `<button class="${d}${c.side || c.lab ? ' s' : ''}${id === LAST ? ' last' : ''}${on ? ' on' : ''}${me ? ' me' : ''}" data-go="${id}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"${me ? ' aria-current="step"' : ''} aria-label="${NAME[id] ?? c.title}${on ? ', besökt' : ''}">${me || (id === LAST && !on) ? '<i></i>' : ''}<span>${NAME[id] ?? c.title}${me ? '<small>Du är här</small>' : ''}</span></button>` }
     const walk = ids => ids.flatMap(id => [id, ...two(id).map(t => t.id)]).map(star).join(''), group = (n, html) => `<div role="group" aria-label="${n}">${html}</div>`
     names.innerHTML = m.heads.map(([t, x, y]) => `<h3 style="left:${x}px;top:${y}px">${t}</h3>`).join('') + group('Resan', walk([...JOURNEY, ...END])) + group('Fältet och du', walk(LAB.map(c => c.id))) + group('Tolv svar', walk(['svaren', ...ANSWERS, 'samtalet'])) + (home ? star(LAST) : '')
     paint(m, room, m.h)
