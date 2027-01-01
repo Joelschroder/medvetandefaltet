@@ -2,6 +2,7 @@
 // One loop of light for every step, clockwise from the top. A loop is longest where you stayed longest.
 // Side roads you took grow from their loop as branches, blue one way and gold the other. The answers you have been to are stars around it all,
 // each with its people beside it, and the six steps of the field and you close a ring around the middle.
+// Whoever has come home has a star in the middle, and a thread to it from everywhere they have been.
 import { reach } from './memory.js'
 
 const W = 1080, H = 1350, TAU = Math.PI * 2, FONT = '"Ysabeau Variable",Optima,Candara,sans-serif'
@@ -9,8 +10,8 @@ const W = 1080, H = 1350, TAU = Math.PI * 2, FONT = '"Ysabeau Variable",Optima,C
 // the same journey always gives the same picture
 const rng = a => () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 
-// steps: [{ title, color, secs, ways }], answers: [{ color, secs, seen, ways }], ways: [{ side, color, secs, seen }], lab: six yes or no. line: a sentence under the name. date: a Date.
-export async function drawField(canvas, { steps, answers = [], lab = [], line, date }) {
+// steps: [{ title, color, secs, ways }], answers: [{ color, secs, seen, ways }], ways: [{ side, color, secs, seen }], lab: six yes or no. home: have you been to the last star? line: a sentence under the name. date: a Date.
+export async function drawField(canvas, { steps, answers = [], lab = [], home, line, date }) {
   canvas.width = W; canvas.height = H
   try { await Promise.all(['250 76px', '400 27px'].map(f => document.fonts.load(f + ' ' + FONT))) } catch {}
   const g = canvas.getContext('2d'), cx = W / 2, cy = 548, n = steps.length
@@ -57,6 +58,11 @@ export async function drawField(canvas, { steps, answers = [], lab = [], line, d
     for (const w of s.ways ?? []) if (w.seen) { const e = a + (w.side === 'ut' ? -1 : 1) * 2.6, X = x + Math.cos(e) * 36, Y = y + Math.sin(e) * 36; l.strokeStyle = w.color; l.globalAlpha = .5; l.lineWidth = 1.4; l.beginPath(); l.moveTo(x, y); l.lineTo(X, Y); l.stroke(); bud(X, Y, 10, w.color) }
   })
   lab.forEach((on, k) => { if (!on) return; const a = -Math.PI / 2 + k / lab.length * TAU; l.strokeStyle = '#ffc68a'; l.globalAlpha = .8; l.lineWidth = 2.2; l.beginPath(); l.arc(cx, cy, 74, a + .07, a + TAU / lab.length - .07); l.stroke() })
+  // home: every branch and every star sends a thread to the middle
+  if (home) {
+    const thread = (x, y, c, k) => { const mx = (x + cx) / 2 - (y - cy) * .10 * k, my = (y + cy) / 2 + (x - cx) * .10 * k, h = l.createLinearGradient(x, y, cx, cy); h.addColorStop(0, c); h.addColorStop(1, '#fff0d8'); l.strokeStyle = h; l.globalAlpha = .30; l.lineWidth = 1.1; l.beginPath(); l.moveTo(x, y); l.quadraticCurveTo(mx, my, cx, cy); l.stroke() }
+    answers.forEach((s, k) => { const [x, y] = spot(k); thread(x, y, s.color, k & 1 ? 1 : -1) })
+  }
   // the core they all pass through
   const core = l.createRadialGradient(cx, cy, 0, cx, cy, 84); core.addColorStop(0, 'rgba(255,244,226,.8)'); core.addColorStop(.2, 'rgba(255,214,170,.3)'); core.addColorStop(1, 'rgba(255,190,140,0)')
   l.globalAlpha = 1; l.fillStyle = core; l.beginPath(); l.arc(cx, cy, 84, 0, TAU); l.fill()
@@ -70,8 +76,15 @@ export async function drawField(canvas, { steps, answers = [], lab = [], line, d
   g.globalAlpha = 1; g.drawImage(layer, 0, 0)
   g.globalCompositeOperation = 'source-over'
 
+  // and the last star itself, over everything else
+  if (home) {
+    g.globalCompositeOperation = 'lighter'
+    for (const [dx, dy, L, w] of [[1, 0, 360, 3.4], [0, 1, 360, 3.4], [.7071, .7071, 130, 1.8], [.7071, -.7071, 130, 1.8]]) { const h = g.createLinearGradient(cx - dx * L, cy - dy * L, cx + dx * L, cy + dy * L); for (const [t, a] of [[0, 0], [.22, .30], [.5, 1], [.78, .30], [1, 0]]) h.addColorStop(t, `rgba(255,${a > .5 ? '246,230' : '214,160'},${a})`); g.strokeStyle = h; g.lineWidth = w; g.beginPath(); g.moveTo(cx - dx * L, cy - dy * L); g.lineTo(cx + dx * L, cy + dy * L); g.stroke() }
+    g.globalCompositeOperation = 'source-over'
+  }
+
   // the names of the steps, at the tip of each loop
-  g.font = '400 25px ' + FONT; g.textBaseline = 'middle'; g.fillStyle = 'rgba(243,241,236,.66)'
+  g.font = '400 25px ' + FONT; g.textBaseline = 'middle'; g.fillStyle = 'rgba(243,241,236,.74)'; g.shadowColor = 'rgba(2,4,13,.95)'; g.shadowBlur = 12
   steps.forEach((s, k) => {
     const [a, L] = tips[k], c = Math.cos(a), slant = Math.abs(c) > .3 && Math.abs(c) < .6, r = L + (slant ? 34 : 26), x = cx + r * c, y = cy + r * Math.sin(a)
     g.textAlign = c > .3 ? 'left' : c < -.3 ? 'right' : 'center'

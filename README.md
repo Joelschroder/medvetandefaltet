@@ -4,7 +4,7 @@ En interaktiv resa i tolv steg där allt har samma grund: ett levande fält. For
 
 **Så gör du:** håll fingret mot fältet för att börja, och sedan mot det du vill ge form. Tryck på pilen för att gå vidare. Tryck på **Gå djupare** för att läsa mer om det du ser.
 
-Orden svarar när du har gett ett steg din uppmärksamhet. Efter sista steget får du se hur länge du gav fältet din uppmärksamhet, och **Ditt fält**: en bild med en ögla av ljus för varje steg, längst där du stannade längst. Sidovägar du har gått är grenar på öglorna, svaren du har besökt är stjärnor runt om, och stegen i Fältet och du är en ring i mitten. Två personer som har gått olika vägar får alltså olika bilder. Bilden går att spara och dela.
+Orden svarar när du har gett ett steg din uppmärksamhet. Efter sista steget får du se hur länge du gav fältet din uppmärksamhet, och **Ditt fält**: en bild med en ögla av ljus för varje steg, längst där du stannade längst. Sidovägar du har gått är grenar på öglorna, svaren du har besökt är stjärnor runt om, och stegen i Fältet och du är en ring i mitten. Den som har varit i Hemma får en stjärna innerst. Två personer som har gått olika vägar får alltså olika bilder. Bilden går att spara och dela.
 
 Ljudet är gjort för att höras även i mobilens högtalare, men är bäst i hörlurar. På telefoner som lämnar ut sin lutning utan att fråga lutar vyn med handen, och det tickar till när en form sätter sig.
 
@@ -14,26 +14,39 @@ Länkar går att dela, till exempel `#gransen` eller `#gransen/3` för ett visst
 
 ## Kartan och minnet
 
-På kartan är varje plats en stjärna. Resan löper som en tråd av ljus, och sidovägarna lämnar den åt samma håll som i själva resan: blått åt vänster och guld åt höger. På en smal skärm är himlen hög och går att bläddra i. På en bred syns allt på en gång, och de tolv svaren bildar ett öga.
+På kartan är varje plats en stjärna. Resan löper som en tråd av ljus, och sidovägarna lämnar den åt samma håll som i själva resan: blått åt vänster och guld åt höger. På en smal skärm är himlen hög och går att bläddra i. På en bred syns allt på en gång: resan rinner som en flod i två bågar, och under den bildar de tolv svaren ett öga.
 
 En stjärna tänds när du har varit på platsen i sex sekunder, eller rört vid den i drygt en. Den lyser starkare ju mer uppmärksamhet du har gett den.
 
 Fältet minns var du har varit, hur länge du gav varje plats din uppmärksamhet och var du var senast. Nästa gång kan du välja **Fortsätt där du var** på startsidan. Allt sparas i webbläsaren (`localStorage`, nyckeln `mf-minne`) och skickas ingenstans. **Glöm min väg** vid kartan raderar det.
 
-## Fyra vägskäl
+## Nio vägskäl
 
-I fyra av stegen delar sig vägen, en gång i varje del av resan. Två ljusspår växer ut när steget har fått uppmärksamhet, eller när man har stannat en stund. Den som bara går vidare behöver aldrig välja.
+I nio av stegen delar sig vägen. Två ljusspår växer ut när steget har fått uppmärksamhet, eller när man har stannat en stund. Den som bara går vidare behöver aldrig välja.
 
-| Steg | Öppnar | Till vänster | Till höger |
+| Steg | Öppnar | Till vänster, forskning | Till höger, andligt |
 | --- | --- | --- | --- |
 | Möjligheten | Tiden | Livslinjen: hela livet finns på en gång | Nuet: regnet stannar i luften |
+| Blicken | Det osedda | Bollen: någon går rakt igenom medan du räknar | Stenträdgården: femton stenar, och alltid en du inte ser |
+| Materien | Sanden | Klangen: en ton ritar i sanden | Mandalan: byggs korn för korn och sveps bort |
 | Livet | Andra sinnen | Fladdermusen: en värld av ekon | Bläckfisken: åtta armar som känner var för sig |
+| Världen | Under ytan | Skogen: trådar av svamp mellan rötterna | Valsången: en förfader som sjunger |
+| Betraktaren | Hur det känns | Färgen: en grå värld som får färg av dig | Flöjten: vassen som längtar hem |
 | Du | Inåt | Tankarna: orden löses upp till stjärnor | Andetaget: ett träd i bröstet och ett utanför |
 | Väven | Tillsammans | Maskinen: kuber som blir som du | Flocken: tusentals fåglar blir en |
+| Gränsen | Borta | Narkosen: räkna baklänges, och en natt är borta | Klardrömmen: havet viker sig över dig |
 
-Pilen leder från vänster plats till höger, och därifrån tillbaka in i resan. I Andetaget styr du takten själv: håll medan du andas in och släpp när du andas ut. I Nuet tystnar regnet när det stannar, och i Fladdermusen hörs varje rop.
+Pilen leder från vänster plats till höger, och därifrån tillbaka in i resan. I Andetaget styr du takten själv: håll medan du andas in och släpp när du andas ut. I Klangen byter tonen när du drar i sidled, och i Flöjten är fingrets höjd tonens höjd.
+
+Mönstren i Klangen är uträknade ur hur en platta med fria kanter svänger. I Stenträdgården räknas det ut i varje ögonblick vilka stenar som är skymda därifrån du står.
 
 Varje plats har kort med källor och en invändning som också syns i bilden.
+
+## Den sista stjärnan
+
+Kartan har 77 stjärnor. Den sista, **Hemma**, visar sig först när de andra 76 är tända. Då går en tråd till den från varje stjärna. Den som öppnar `#hemma` innan dess kommer till kartan i stället.
+
+Himlen i Hemma är kartan själv, med stjärnorna så starka som besökaren har gjort dem. Bakifrån är bilden förvriden. Den stämmer bara sedd från platsen där man sitter.
 
 ## Fältet och du
 
@@ -131,9 +144,11 @@ GitHub Pages för ett privat repo kräver en betald GitHub-plan. Annars behöver
 | `src/answers/cards.js` | Svarens kort, med källor. |
 | `src/answers/stage.js` | Scenen som svaren spelas på. Den lånar havet, himlen och partiklarna av resan. |
 | `src/answers/*.js` | En fil per svar. Överst i varje fil står vad bilden visar, stängd, öppen och under invändningen. |
-| `src/dimensions/list.js` | De fyra vägskälen i resan och deras åtta platser: texter, färger och kamera. |
+| `src/dimensions/list.js` | De nio vägskälen i resan och deras arton platser, och Hemma: texter, färger och kamera. |
 | `src/dimensions/cards.js` | Platsernas kort, med källor. |
 | `src/dimensions/scenes/*.js` | En fil per plats. Överst står vad bilden visar och vad som händer när man håller. |
+| `src/dimensions/plate.js` | Hur en platta svänger, för sanden i Klangen. |
+| `src/dimensions/sculpt.js` | Skulpterar former av enkla kroppar, till exempel valen. |
 | `src/thinkers/list.js` | De tjugofyra tänkarna, Samtalet och trådarna mellan dem. |
 | `src/thinkers/cards.js` | Tänkarnas kort, med källor. |
 | `src/thinkers/paths.js` | Vägskälet: de två ljusspåren och stjärnorna. |
@@ -144,6 +159,7 @@ GitHub Pages för ett privat repo kräver en betald GitHub-plan. Annars behöver
 | `src/map.js` | Kartan: var stjärnorna står, på smal och bred skärm, och hur de ritas. Nya platser i listorna kommer med av sig själva. |
 | `src/memory.js` | Det fältet minns om besökaren mellan besöken. |
 | `src/keepsake.js` | Ritar bilden Ditt fält. |
+| `src/plain.js` | Sidan för webbläsare utan WebGL 2: alla platser och kort, att läsa. |
 | `scripts/bake-figure.mjs` | Skulpterar den mediterande figuren (`npm run bake`). |
 
 Upplösningen anpassas automatiskt så att det flyter på mobilen.

@@ -15,6 +15,9 @@ export const KIND = {
 }
 export const PLURAL = { rost: 'Röster', forskning: 'Forskning', upplevelse: 'Upplevelser', kritik: 'Kritik' }
 
+const link = ([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`
+export const cardHtml = (d, j) => `<div class="card" data-j="${j}" style="--k:${KIND[d.k][1]}"><b>${KIND[d.k][0]}</b>${d.h ? `<h3>${d.h}</h3>` : ''}${d.q ? `<blockquote>”${d.q}”</blockquote><cite>${d.by}</cite>` : ''}${d.t ? `<p${d.q ? ' class="n"' : ''}>${d.t}</p>` : ''}${d.s ? `<div class="src">${d.s.map(link).join('')}</div>` : ''}</div>`
+
 export const DEPTH = {
   faltet: [
     { k: 'tanke', t: 'Vi brukar tänka att hjärnan skapar medvetandet. Den här resan prövar det omvända: medvetandet finns först, och allt annat är rörelser i det. Havet du ser är en bild av det.' },
@@ -110,5 +113,5 @@ export const DEPTH = {
   ...CARDS, // the twelve answers
   ...THINKERS, // the twenty four thinkers and their conversation
   ...LAB, // the field and you
-  ...PLACES // the places by the four crossroads
+  ...PLACES // the places by the nine crossroads, and the last star
 }

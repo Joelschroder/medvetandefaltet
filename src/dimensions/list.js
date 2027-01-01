@@ -8,7 +8,7 @@ const D = (id, of, side, title, sign, short, text, text2, o) => ({ id, of, side,
 
 export const PLACES = [
   D('livslinjen', 'mojligheten', 'ut', 'Livslinjen', 'Allt finns redan', 'Hela livet finns, på en gång.', 'Du är här, i ett ögonblick av ditt liv.', 'Sett utifrån finns alla på en gång.',
-    { cam: [6.2, .05, .15, -.30], cam2: [7.6, .10, .50, .42], fit: 1.72, hold: 4.4, pal: { mid: '#0a0c2a', hor: '#9a8cf0', glow: .5, a: '#4a50d8', b: '#ffd6c0', acc: '#ffc48a', line: '#a8a4ff', obj: '#9a90f0', stars: .6, lines: .6 } }),
+    { cam: [6.2, .05, .15, -.30], cam2: [7.6, .10, .50, .42], cam3: [8.2, .10, -.28, .70], fit: 1.72, fit3: 1.95, hold: 4.4, pal: { mid: '#0a0c2a', hor: '#9a8cf0', glow: .5, a: '#4a50d8', b: '#ffd6c0', acc: '#ffc48a', line: '#a8a4ff', obj: '#9a90f0', stars: .6, lines: .6 } }),
   D('nuet', 'mojligheten', 'in', 'Nuet', 'Bara nu finns', 'Det enda som finns är det här ögonblicket.', 'Nyss är borta. Snart finns inte än.', 'Det enda som finns är det här.',
     { cam: [6.0, .06, -.10, -.20], cam2: [5.5, .03, .85, -.12], fit: 1.5, hold: 2.6, linger: 1.4, pal: { mid: '#0a1424', hor: '#8fa8c0', glow: .55, a: '#3f6a98', b: '#dcecff', acc: '#ffd2a0', line: '#9ab8d0', obj: '#8aa8c0', lines: .5, swell: .05 }, pal2: { mid: '#141832', hor: '#ffc49a', glow: .95, swell: .015, lines: .25 } }),
 
@@ -32,7 +32,7 @@ export const PLACES = [
   D('valsangen', 'varlden', 'in', 'Valsången', 'En förfader', 'Någon sjunger där nere, och för maorierna är det en förfader.', 'Du är under ytan nu. Någon stor hänger stilla i mörkret.', 'Långt borta svarar någon.',
     { cam: [7.4, -.02, .25, .55], cam2: [8.0, -.03, -.12, .62], cam3: [7.4, .0, .0, .5], fit: 1.95, hold: 5.2, linger: 4, pal: { top: '#01121e', mid: '#02141f', hor: '#1f7a98', glow: .10, deep: '#01060c', a: '#1a6a8a', b: '#c8f0ff', acc: '#8fe0ff', line: '#5ab8d0', obj: '#3a98b8', lines: 0, swell: 0 } }),
 
-  D('fargen', 'betraktaren', 'ut', 'Färgen', 'Finns den där ute?', 'Ljuset har ingen färg förrän någon ser det.', 'Vågorna har olika längd. Men de har ingen färg.', 'Färgen börjar i dig.',
+  D('fargen', 'betraktaren', 'ut', 'Färgen', 'Ute eller inne?', 'Ljuset har ingen färg förrän någon ser det.', 'Vågorna har olika längd. Men de har ingen färg.', 'Färgen börjar i dig.',
     { cam: [6.8, .03, .0, .10], cam2: [7.2, .02, .0, .30], fit: 2.0, hold: 4.6, linger: 4, pal: { top: '#05060a', mid: '#12141c', hor: '#b8c0d0', glow: .5, a: '#7a8498', b: '#ffffff', acc: '#ffe8c8', line: '#b8c0d0', obj: '#a8b0c0', lines: .6, swell: .07 }, pal2: { top: '#040722', mid: '#1f1c58', hor: '#ff9858', a: '#5a4ae0', b: '#ffd0a0', acc: '#ffb070', line: '#8ab8ff', obj: '#ff9a80', glow: .8 } }),
   D('flojten', 'betraktaren', 'in', 'Flöjten', 'En längtan', 'Musiken väcker en längtan som inte finns i någon ton.', 'Den är skuren ur vassen. Håll och dra, så spelar du.', 'Vad är det du längtar till?',
     { cam: [6.8, .03, .10, .10], cam2: [7.0, .02, -.14, .24], fit: 1.75, hold: 3.8, linger: 3, pal: { top: '#04050f', mid: '#151333', hor: '#ffad6c', glow: .78, deep: '#06040a', a: '#8a5a68', b: '#ffe8c8', acc: '#ffbf78', line: '#e8b090', obj: '#d89a78', lines: .7, swell: .06 } }),

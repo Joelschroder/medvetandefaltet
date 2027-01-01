@@ -88,9 +88,11 @@
     <h3>Kartan och minnet</h3>
     <p>På kartan är varje plats en stjärna. Den tänds när du har varit där en stund, och lyser starkare ju längre du ger den din uppmärksamhet. Fältet minns också var du var, så att du kan fortsätta en annan dag.</p>
     <p>Minnet finns bara i den här webbläsaren och skickas ingenstans. Vid kartan kan du radera det.</p>
-    <h3>Fyra vägskäl</h3>
-    <p>I fyra av stegen delar sig vägen när du har stannat en stund. Där öppnar sig tiden, andra sinnen, det inre och det vi gör tillsammans. Varje vägskäl har två platser. Besök båda, välj en eller gå rakt fram.</p>
-    <p>Fladdermusens rop och bläckfiskens armar bygger på forskning. Hur det känns att vara dem vet ingen. Också här har varje plats en invändning, och den syns i bilden.</p>
+    <h3>Nio vägskäl</h3>
+    <p>I nio av stegen delar sig vägen när du har stannat en stund. Till vänster går en väg mot forskning, till höger en mot det andliga. Besök båda, välj en eller gå rakt fram.</p>
+    <p>Sandens mönster är uträknade ur hur en platta svänger. I Stenträdgården finns det alltid minst en sten du inte ser. Fladdermusens rop och bläckfiskens armar bygger på forskning, men hur det känns att vara dem vet ingen. Också här har varje plats en invändning, och den syns i bilden.</p>
+    <h3>Den sista stjärnan</h3>
+    <p>Kartan har 77 stjärnor, men du ser bara 76. Den sista visar sig när alla andra är tända.</p>
     <h3>Fältet och du</h3>
     <p>Tänk om hjärnan är en mottagare och medvetandet något utanför den. I sex steg får du känna på den tanken. Linjerna böjer av som de gör runt en antenn. Ett sådant fält för medvetandet har ingen mätt upp, så bilden visar en idé.</p>
     <h3>Tolv svar</h3>
@@ -108,13 +110,14 @@
 </dialog>
 <dialog id="keep" aria-label="Ditt fält">
   <button class="close" aria-label="Stäng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-  <canvas id="pic" width="1080" height="1350" role="img" aria-label="Ditt fält: tolv öglor av ljus, en för varje steg. Ju längre du stannade, desto längre ögla. Sidovägar är grenar och besökta svar är stjärnor."></canvas>
+  <canvas id="pic" width="1080" height="1350" role="img" aria-label="Ditt fält: tolv öglor av ljus, en för varje steg. Ju längre du stannade, desto längre ögla. Sidovägar är grenar och besökta svar är stjärnor. Har du varit hemma lyser en stjärna i mitten."></canvas>
   <div class="side">
     <p>En ögla för varje steg, längst där du stannade längst. Sidovägarna är grenar, och svaren du har besökt är stjärnor.</p>
     <div class="acts"><button id="share">Dela</button><button id="save">Spara bilden</button></div>
   </div>
 </dialog>
-<p id="nogl">Den här upplevelsen behöver WebGL 2. Prova en nyare webbläsare.</p>
+<article id="nogl"></article>
+<noscript><p style="position:absolute;inset:0;display:grid;place-items:center;padding:40px;background:#01030a;color:#f3f1ec">Medvetandefältet behöver JavaScript.</p></noscript>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

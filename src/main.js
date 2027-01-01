@@ -1,7 +1,8 @@
 import './style.css'
 import { World } from './world.js'
 import { CHAPTERS, FREE, PARTS } from './journey.js'
-import { DEPTH, KIND, PLURAL } from './depth.js'
+import { DEPTH, KIND, PLURAL, cardHtml } from './depth.js'
+import { plain } from './plain.js'
 import { Sound } from './audio.js'
 import { drawField } from './keepsake.js'
 import { Memory, KEY } from './memory.js'
@@ -16,7 +17,7 @@ const mobile = matchMedia('(pointer: coarse)').matches, still = matchMedia('(pre
 const canvas = $('#c'), body = document.body
 const base = import.meta.env.BASE_URL
 let world
-try { world = new World(canvas, { base, mobile, still }) } catch (e) { console.error(e); body.classList.add('nogl') }
+try { world = new World(canvas, { base, mobile, still }) } catch (e) { console.warn(e); body.classList.add('nogl'); plain($('#nogl')) } // no pictures here, but everything can still be read
 if (world) boot()
 
 function boot() {
@@ -125,8 +126,6 @@ function boot() {
   // ---- the deeper level: cards, beside the thing itself
   const tall = matchMedia('(max-aspect-ratio: 1/1)')
   let card = -1, built = ''; const read = {} // the card you were on, per step
-  const link = ([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`
-  const cardHtml = (d, j) => `<div class="card" data-j="${j}" style="--k:${KIND[d.k][1]}"><b>${KIND[d.k][0]}</b>${d.h ? `<h3>${d.h}</h3>` : ''}${d.q ? `<blockquote>”${d.q}”</blockquote><cite>${d.by}</cite>` : ''}${d.t ? `<p${d.q ? ' class="n"' : ''}>${d.t}</p>` : ''}${d.s ? `<div class="src">${d.s.map(link).join('')}</div>` : ''}</div>`
   const place = (j, smooth) => { const e = cards.children[j], r = cards.children[0]; if (e) cards.scrollTo({ left: tall.matches ? e.offsetLeft - r.offsetLeft : 0, top: tall.matches ? 0 : e.offsetTop - (cards.clientHeight - e.offsetHeight) / 2, behavior: smooth && !still ? 'smooth' : 'instant' }) }
   const nearest = () => {
     let b = 0, m = 1e9
@@ -243,7 +242,7 @@ function boot() {
     const secs = id => world.given[id] ?? 0, way = t => ({ side: t.side, color: SIDES[t.side][1], secs: secs(t.id), seen: !!mem.seen[t.id] })
     await drawField(pic, {
       steps: JOURNEY.map(id => { const c = CHAPTERS[at(id)]; return { title: c.title, color: c.tunnel ? c.pal.acc : c.pal.obj, secs: secs(id), ways: roads(id).map(way) } }),
-      answers: FAMILIES.flatMap(f => f[1]).map(id => ({ color: CHAPTERS[at(id)].pal.obj, secs: secs(id), seen: !!mem.seen[id], ways: roads(id).map(way) })), lab: LAB.map(c => !!mem.seen[c.id]), line: s < 8 ? '' : span(s) + ' av uppmärksamhet', date: new Date() })
+      answers: FAMILIES.flatMap(f => f[1]).map(id => ({ color: CHAPTERS[at(id)].pal.obj, secs: secs(id), seen: !!mem.seen[id], ways: roads(id).map(way) })), lab: LAB.map(c => !!mem.seen[c.id]), home: !!mem.seen.hemma, line: s < 8 ? '' : span(s) + ' av uppmärksamhet', date: new Date() })
     keep.classList.add('in'); sound.bloom()
   }
   keep.onclick = e => { if (e.target === keep || e.target.closest('.close')) keep.close() }
@@ -295,8 +294,8 @@ function boot() {
     // the words answer once the step has been given attention, and stay a while after
     if (c.text2) { const own = c.place && w.stage.cur?.id === c.id && w.stage.pres > .6 && w.stage.cur.says?.(w.stage), b = own || own === '' ? 0 : c.answer ? w.stage.told : c.slit ? w.observing : c.tunnel ? w.returned : (seen = w.aw.level > (seen ? .3 : .6)); say(c.title, own || (b ? c.text2 : c.text), c.id + (own || (b ? 2 : ''))) }
     // the roads show themselves when the idea has had its say, and then they stay
-    if (w.paths.live.some(Boolean)) { // in an answer the picture has to be there, in the journey the form, and in the open field it is enough to stay
-      const there = c.answer ? w.stage.pres : c.form ? (w.next ? 0 : w.st.pres) : w.chT / 4, told = c.answer ? w.stage.settled || w.chT > 11 : c.form ? w.aw.settled || w.chT > 16 : w.st.hold > 2.4 || w.chT > 10
+    if (w.paths.live.some(Boolean)) { // in an answer the picture has to be there, in the journey the form, behind the slits the look, and at the edge the way back. And everywhere it is enough to stay.
+      const there = c.answer ? w.stage.pres : c.form ? (w.next ? 0 : w.st.pres) : w.chT / 4, told = c.answer ? w.stage.settled || w.chT > 11 : c.form ? w.aw.settled || w.chT > 16 : c.tunnel ? w.returned || w.chT > 20 : w.st.hold > 2.4 || w.chT > 12
       if (there > .8 && told) forked = true; w.paths.show = forked && there > .7 && card < 0; paths.classList.toggle('in', w.paths.show && Math.max(...w.paths.on) > .72); sign.forEach((b, k) => { const [x, y] = w.paths.to[k], q = `${(x * 50 + 50).toFixed(1)}% ${(50 - y * 50).toFixed(1)}%`; if (b.q !== q) { b.q = q; [b.style.left, b.style.top] = q.split(' ') } }) } else w.paths.show = false
     // the dial says where it stands, once it has stood there for a moment
     if (c.dial && w.dial) {
