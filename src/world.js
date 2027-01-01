@@ -183,7 +183,9 @@ export class World {
     st.deep = damp(st.deep, this.deep ? 1 : 0, 1.7, dt)
 
     // ---- camera. In some places you walk around with your finger
-    this.roam = damp(this.roam, ch.roam && looking && !this.doubt ? (auto ? Math.sin(this.chT * .55) : ptr.x) * ch.roam : 0, looking ? 1.9 : .8, dt)
+    this.roam = damp(this.roam, ch.roam && looking && !this.doubt ? (auto ? Math.sin(this.chT * .55) : ptr.x) * ch.roam * (ch.home ? -stage.o : 1) : 0, looking ? 1.9 : .8, dt)
+    const home = ch.home ? stage.o * (1 - smooth(stage.doubt)) : 0; this.nod = damp(this.nod ?? 0, home && looking && !auto ? ptr.y * .26 : 0, 1.6, dt) // at home you look out through your own eyes, and they see wider than a camera
+    const fov = 38 + home * (this.cam.aspect < 1 ? 42 : 22); if (this.cam.fov !== fov) this.cam.fov = fov
     const asp = this.cam.aspect, [d0, p0, y1, ty] = (ch.cam2 ? ch.cam.map((v, i) => v + (ch.cam2[i] - v) * stage.o) : ch.cam).map((v, i) => ch.cam3 ? v + (ch.cam3[i] - v) * smooth(stage.doubt) : v), y0 = y1 + this.roam, tv = Math.tan(this.cam.fov * Math.PI / 360)
     const F = lerp(lerp(ch.fit ?? 0, ch.fit2 ?? ch.fit ?? 0, stage.o), ch.fit3 ?? ch.fit2 ?? ch.fit ?? 0, ch.cam3 ? smooth(stage.doubt) : 0), fit = ch.fit ? Math.max(d0, F / (tv * asp)) : d0 * (asp < 1 ? 1.15 : 1)
     const k = this.chT < .1 && this.t < .3 ? 1e3 : .95
@@ -194,13 +196,13 @@ export class World {
     let dy = y0 - this.camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.camYaw += dy * (1 - Math.exp(-.85 * dt))
     this.par ??= { x: 0, y: 0 }; const pk = ptr.seen && !this.mobile ? 1 : 0
     this.par.x = damp(this.par.x, ptr.x * .10 * pk - this.lx * .11, 2, dt); this.par.y = damp(this.par.y, ptr.y * .05 * pk + this.ly * .05, 2, dt)
-    const yaw = this.camYaw + this.par.x + breathe * .05 * Math.sin(this.t * .11), pit = clamp(c.p - this.par.y + breathe * .018 * Math.sin(this.t * .17), .012, 1.3)
+    const yaw = this.camYaw + this.par.x + breathe * .05 * Math.sin(this.t * .11), pit = clamp(c.p - this.par.y - this.nod * home + breathe * .018 * Math.sin(this.t * .17), ch.home ? -.7 : .012, 1.3)
     const D = c.d * (1 + breathe * .012 * Math.sin(this.t * .23)) * (1 - .035 * smooth(st.hold / 2.5) * (ch.form ? 1 : 0)) * (1 + .05 * st.deep)
     const tx = this.v1.set(0, c.ty, 0)
     this.cam.position.set(Math.sin(yaw) * Math.cos(pit) * D, c.ty + Math.sin(pit) * D, Math.cos(yaw) * Math.cos(pit) * D)
     this.cam.position.y = Math.max(this.cam.position.y, SEA_Y + .32)
     this.cam.lookAt(tx)
-    const wide = clamp((asp - 1.05) / .5), dp = st.deep, sx = -wide * ((ch.sea && !ch.slit ? 0 : .13) * (1 - dp) + .17 * dp), sy = (.085 + .115 * dp) * (1 - wide) + .02 * wide * (1 - dp)
+    const wide = clamp((asp - 1.05) / .5), dp = st.deep, sx = -wide * ((ch.sea && !ch.slit ? 0 : .13) * (1 - dp) + .17 * dp) * (1 - home), sy = ((.085 + .115 * dp) * (1 - wide) + .02 * wide * (1 - dp)) * (1 - home)
     this.shift[0] = damp(this.shift[0], sx, 1.4, dt); this.shift[1] = damp(this.shift[1], sy, 1.4, dt)
     this.cam.setViewOffset(1000 * asp, 1000, this.shift[0] * 1000 * asp, this.shift[1] * 1000, 1000 * asp, 1000)
     this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld()

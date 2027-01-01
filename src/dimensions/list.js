@@ -52,3 +52,9 @@ export const PLACES = [
   D('klardrommen', 'gransen', 'in', 'Klardrömmen', 'Vaken i drömmen', 'Du kan vakna mitt i drömmen.', 'Du sover. Allt verkar vanligt.', 'Nu vet du att du drömmer. Dra i havet.',
     { cam: [6.8, .03, .0, .25], cam2: [7.4, .02, .80, .72], cam3: [4.7, .27, -.22, -.62], fit: 1.7, fit2: 1.75, fit3: 1.35, hold: 4.4, linger: 4, pal: { top: '#06030f', mid: '#1c1038', hor: '#c080e8', glow: .55, deep: '#05030e', a: '#6a48d0', b: '#ffd8f0', acc: '#ffb8d8', line: '#c8a0ff', obj: '#a880f0', stars: .5, lines: 1.1, swell: .08 } })
 ]
+
+// The last place of all. It belongs to no crossroads, and nobody sees it until every other star is lit.
+// The sky is the map, as it looks from where you sit. Hold, and you go in through the back of your own head and look out.
+export const HOME = { id: 'hemma', title: 'Hemma', role: 'Den sista stjärnan', short: 'Det var härifrån du såg alltihop.', text: 'Alla de här stjärnorna har du tänt.', text2: 'Det var härifrån du såg alltihop.',
+  answer: 1, place: 1, home: 1, roam: .8, hold: 4.8, linger: 8, cam: [7.6, .035, .0, .95], cam2: [.02, -.15, .0, .08], cam3: [14, .20, .92, 1.5], fit: 1.5, fit2: .004, fit3: 4.6,
+  pal: P({ top: '#01030c', mid: '#050d24', hor: '#5878c4', glow: .50, lines: .55, swell: .10, stars: .12, a: '#2f6bd8', b: '#ffe6c4', acc: '#ffd7a4', obj: '#7f9be0' }), pal2: P({ top: '#030720', mid: '#101638', hor: '#ffb284', glow: 1.15, deep: '#040814', line: '#ffd8b8', lines: .7, swell: .10, stars: .12, a: '#5a6ad0', b: '#ffe6c4', acc: '#ffd7a4', obj: '#d8a890' }) }

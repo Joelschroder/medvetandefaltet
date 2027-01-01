@@ -5,7 +5,7 @@ import { DEPTH, KIND, PLURAL } from './depth.js'
 import { Sound } from './audio.js'
 import { drawField } from './keepsake.js'
 import { Memory, KEY } from './memory.js'
-import { makeMap, STARS } from './map.js'
+import { makeMap, STARS, whole } from './map.js'
 import { FAMILIES } from './answers/list.js'
 import { THINKERS, THREADS, SIDES } from './thinkers/list.js'
 import { PLACES, DIMENSIONS } from './dimensions/list.js'
@@ -23,19 +23,20 @@ function boot() {
   const sound = new Sound()
   let called = 0, rung = 0, i = -1, textKey = ''
   const title = $('#title'), text = $('#text'), kick = $('#kick'), copy = $('#copy'), next = $('#next'), back = $('#back'), hint = $('#hint'), pick = $('#pick'), ring = $('#ring')
-  const at = id => CHAPTERS.findIndex(c => c.id === id), last = at('ditt-falt'), ASK = at('svaren'), LAST = at('samtalet'), TRY = at(LAB[0].id), LABEND = at(LAB.at(-1).id), steps = at('aterkomsten'), JOURNEY = PARTS.flatMap(p => p[1])
+  const at = id => CHAPTERS.findIndex(c => c.id === id), last = at('ditt-falt'), ASK = at('svaren'), LAST = at('samtalet'), TRY = at(LAB[0].id), LABEND = at(LAB.at(-1).id), HOME = at('hemma'), steps = at('aterkomsten'), JOURNEY = PARTS.flatMap(p => p[1])
   const buzz = ms => { if (!still) try { navigator.vibrate?.(ms) } catch {} } // a small tick in the hand, where the phone can
   // the field remembers: where you have been, what you gave it, and where you left off
   const mem = new Memory(id => at(id) > 0); world.given = mem.given
   // two tracks: the journey, and beside it the question with its twelve answers. From each answer two roads lead on, to the thinkers, and at the end they all meet.
   // and a third, short one: the field and you, which ends at the question
-  // the journey itself has four crossroads. Their places are side steps: from the last of the two you walk on where you left the journey.
+  // the journey itself has nine crossroads. Their places are side steps: from the last of the two you walk on where you left the journey.
   let from = Math.max(0, at(mem.from)), before = Math.max(0, at(mem.before)) // where you were when you went to the question, and to the field
   const aside = n => n >= ASK && n < TRY, near = n => !!CHAPTERS[n].lab
   const roads = id => [...THINKERS, ...PLACES].filter(t => t.of === id)
   const other = c => roads(c.of).find(t => t.id !== c.id)
-  const forth = n => { const c = CHAPTERS[n]; return n === last ? 0 : n === LAST || n === LABEND ? ASK : c.side ? c.side === 'ut' ? at(other(c).id) : at(c.of) + 1 : n + 1 }
-  const home = n => n === ASK ? from : n === TRY ? before : CHAPTERS[n].side ? at(via === 'samtalet' && CHAPTERS[n].thinker ? via : CHAPTERS[n].of) : n - 1
+  // and the last star, which belongs to no road. From there you can only go back to the beginning, or to where you came from.
+  const forth = n => { const c = CHAPTERS[n]; return n === last || n === HOME ? 0 : n === LAST || n === LABEND ? ASK : c.side ? c.side === 'ut' ? at(other(c).id) : at(c.of) + 1 : n + 1 }
+  const home = n => n === HOME ? Math.max(1, at(via)) : n === ASK ? from : n === TRY ? before : CHAPTERS[n].side ? at(via === 'samtalet' && CHAPTERS[n].thinker ? via : CHAPTERS[n].of) : n - 1
   let via = '' // did you come here from the ring?
   world.stage.after = id => { if (id === 'lab') return 'svaren'; const c = CHAPTERS[forth(at(id))]; return !!c.answer && (c.scene ?? c.id) } // what to build next, while you look
   const cards = $('#cards'), bars = $('#bars'), up = $('#up')
@@ -49,24 +50,24 @@ function boot() {
   const say = (t, s, key, c = CHAPTERS[i]) => {
     if (key === textKey) return; textKey = key
     copy.classList.remove('in')
-    clearTimeout(say.t); say.t = setTimeout(() => { kick.textContent = c.role ?? ''; kick.hidden = !c.role; if (c.side) kick.style.color = SIDES[c.side][1]; title.textContent = t; text.textContent = s ?? ''; copy.classList.add('in') }, 420)
+    clearTimeout(say.t); say.t = setTimeout(() => { kick.textContent = c.role ?? ''; kick.hidden = !c.role; kick.style.color = c.side ? SIDES[c.side][1] : c.home ? '#ffd7a4' : ''; title.textContent = t; text.textContent = s ?? ''; copy.classList.add('in') }, 420)
   }
   function go(n, push = true) {
     n = Math.max(0, Math.min(CHAPTERS.length - 1, n)); if (n === i) return
     // stepping back out of one track is not a new way into the other
     if (aside(n) && !aside(i) && !(i === TRY && n === before)) from = Math.max(0, i)
     if (near(n) && !near(i) && !(i === ASK && n === from)) before = Math.max(0, i)
-    if (!CHAPTERS[n].side) via = CHAPTERS[n].id
+    if (n === HOME) via = CHAPTERS[i]?.id ?? ''; else if (!CHAPTERS[n].side) via = CHAPTERS[n].id
     i = n; const c = CHAPTERS[i], a = c.lab || c.place ? -1 : (c.of ? at(c.of) : i) - ASK
     world.go(i); sound.chapter(i, c)
-    body.dataset.ch = c.id; body.classList.toggle('start', i === 0); body.classList.toggle('free', !!c.free); body.classList.toggle('answer', a >= 0); body.classList.toggle('lab', !!c.lab); body.classList.toggle('place', !!c.place); body.classList.toggle('wrap', i === last || i === LAST); body.classList.toggle('end', !!c.end); body.classList.remove('done')
+    body.dataset.ch = c.id; body.classList.toggle('start', i === 0); body.classList.toggle('free', !!c.free); body.classList.toggle('answer', a >= 0); body.classList.toggle('lab', !!c.lab); body.classList.toggle('place', !!c.place); body.classList.toggle('wrap', i === last || i === LAST || i === HOME); body.classList.toggle('end', !!c.end); body.classList.remove('done')
     if (i && !c.end) say(c.title, c.text, c.id); else { clearTimeout(say.t); textKey = ''; copy.classList.remove('in') }
     seen = false; if (c.end) finish()
     fork(c)
     if (i) mem.last = c.id; mem.from = CHAPTERS[from].id; mem.before = CHAPTERS[before].id; mem.save(); if (!i) welcome()
-    ring.style.strokeDashoffset = 12 * (1 - Math.min(1, c.lab ? (c.step + 1) / LAB.length : a >= 0 ? a / (LAST - ASK) : (c.place ? at(c.of) : i) / steps))
+    ring.style.strokeDashoffset = 12 * (1 - Math.min(1, c.home ? 1 : c.lab ? (c.step + 1) / LAB.length : a >= 0 ? a / (LAST - ASK) : (c.place ? at(c.of) : i) / steps))
     shut(true); $('#deep').hidden = !DEPTH[c.id]; const but = $('#but'); but.hidden = c.id !== 'svaren' && !DEPTH[c.id]?.some(d => c.answer && d.k === 'kritik'); but.textContent = c.id === 'svaren' ? 'Samtalet' : 'Invändningen'
-    back.hidden = i === 0; next.setAttribute('aria-label', i === last ? 'Börja om' : i === LAST ? 'Tillbaka till frågan' : 'Vidare')
+    back.hidden = i === 0; next.setAttribute('aria-label', i === last || i === HOME ? 'Börja om' : i === LAST ? 'Tillbaka till frågan' : 'Vidare')
     $('#try').hidden = c.id !== 'mottagaren'; dial.hidden = !c.dial; heard = 2
     if (c.free) mark(c.form)
     if (push) url(push === 'jump')
@@ -109,7 +110,7 @@ function boot() {
   const start = () => { if (i) return; taps = 0; sound.start(); buzz(18); go(1) }
   // whoever has been here before can go on from where they were
   const resume = $('#resume')
-  function welcome() { const c = CHAPTERS[at(mem.last)], on = !!c && i <= 0 && !c.end && !c.free; body.classList.toggle('known', Object.keys(mem.seen).length > 0); resume.hidden = !on; $('#ears').hidden = on; if (on) resume.lastElementChild.textContent = c.title }
+  function welcome() { body.classList.toggle('whole', whole(mem) && !mem.seen.hemma); const c = CHAPTERS[at(mem.last)], on = !!c && i <= 0 && !c.end && !c.free; body.classList.toggle('known', Object.keys(mem.seen).length > 0); resume.hidden = !on; $('#ears').hidden = on; if (on) resume.lastElementChild.textContent = c.title }
   resume.onclick = () => { const was = [from, before]; sound.start(); visit(mem.last, 'jump'); [from, before] = was; mem.from = CHAPTERS[from].id; mem.before = CHAPTERS[before].id; mem.save() } // passing the start page is not a new way in
   // a key press is enough. So is a second tap, for anyone who cannot hold.
   begin.onclick = e => {
@@ -216,11 +217,12 @@ function boot() {
         + `<h2>Tolv svar</h2>${row('svaren', 'Var finns medvetandet?', 'Frågan, med svaren runt omkring.')}<p class="key">${Object.values(SIDES).map(([n, c]) => `<span><i style="--k:${c}"></i>${n}</span>`).join('')}</p>`
         + FAMILIES.map(([name, ids]) => `<h3>${name}</h3>` + ids.map(id => { const c = CHAPTERS[at(id)]; return row(id, c.title, `${c.school}. ${c.short}`) + nest(id) }).join('')).join('')
         + `<h3>Till sist</h3>${row('samtalet', 'Samtalet', 'Alla i en ring, och trådarna mellan dem.')}`
+        + (whole(mem) ? `<h2>Den sista stjärnan</h2>${row('hemma', 'Hemma', CHAPTERS[HOME].short)}` : '')
       if (i > 1) list.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }) // the list opens where you are
       return
     }
     const kinds = ids => ids.map(id => (DEPTH[id] ?? []).map((d, j) => d.k === k ? row(id + '/' + (j + 1), d.h ?? `”${d.q}”`, d.q ? d.by : CHAPTERS[at(id)].title) : '').join('')).join('')
-    list.innerHTML = [...PARTS.map(([n, ids]) => [n, ids.flatMap(id => [id, ...roads(id).map(t => t.id)])]), ['Fältet och du', LAB.map(c => c.id)], ['Tolv svar', ['svaren', ...FAMILIES.flatMap(f => f[1])]], ['Tänkarna', ['samtalet', ...THINKERS.map(t => t.id)]]].map(([name, ids]) => { const rows = kinds(ids); return rows && `<h3>${name}</h3>${rows}` }).join('')
+    list.innerHTML = [...PARTS.map(([n, ids]) => [n, ids.flatMap(id => [id, ...roads(id).map(t => t.id)])]), ['Fältet och du', LAB.map(c => c.id)], ['Tolv svar', ['svaren', ...FAMILIES.flatMap(f => f[1])]], ['Tänkarna', ['samtalet', ...THINKERS.map(t => t.id)]], ['Den sista stjärnan', whole(mem) ? ['hemma'] : []]].map(([name, ids]) => { const rows = kinds(ids); return rows && `<h3>${name}</h3>${rows}` }).join('')
   }
   const sky = $('#sky'), leave = id => { sheet.close(); sound.start(); visit(id, 'jump') }
   const chart = makeMap(sky, { mem, still, go: leave, forgot() { world.given = mem.given; taken.clear(); from = before = 0; welcome() } })
@@ -229,7 +231,7 @@ function boot() {
   tabs.onkeydown = e => { const n = TABS.length, at = [...tabs.children].indexOf(e.target), to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: n - 1 }[e.key]; if (at < 0 || to === undefined) return; e.preventDefault(); const b = tabs.children[(to + n) % n]; show(b.dataset.t); b.focus() }
   list.onclick = e => { const b = e.target.closest('[data-go]'); if (b) leave(b.dataset.go) }
   sheet.onclick = e => { if (e.target === sheet || e.target.closest('.close')) sheet.close() }
-  function visit(h, push = true) { const [id, j] = h.split('/'), n = at(id); if (n < 0) return false; go(n, push); if (j) open(j - 1); else shut(); return true }
+  function visit(h, push = true) { const [id, j] = h.split('/'), n = at(id); if (n < 0) return false; if (n === HOME && !whole(mem)) { if (i < 0) go(Math.max(0, at(mem.last)), false); $('#map').click(); return true } /* not yet: the map tells what is missing */ go(n, push); if (j) open(j - 1); else shut(); return true }
 
   // ---- the end: what you gave, and a picture of it to keep
   const keep = $('#keep'), pic = $('#pic'), gave = $('#gave')
@@ -289,7 +291,7 @@ function boot() {
     const c = CHAPTERS[i], w = world
     if (!i) { const h = Math.min(1, w.st.hold / HOLD); begin.style.setProperty('--h', h.toFixed(3)); if (h >= 1 && w.ptr.down) start() }
     // a place you have given a moment is lit on the map from now on, and the word up there glows to say so
-    if (i && !mem.seen[c.id] && (w.chT > 6 || (w.given[c.id] ?? 0) > 1.2) && mem.light(c.id)) { const m = $('#map'); m.classList.remove('lit'); void m.offsetWidth; m.classList.add('lit') }
+    if (i && !mem.seen[c.id] && (w.chT > 6 || (w.given[c.id] ?? 0) > 1.2) && mem.light(c.id)) { const m = $('#map'); m.classList.remove('lit'); void m.offsetWidth; m.classList.add('lit'); body.classList.toggle('whole', whole(mem) && !mem.seen.hemma) }
     // the words answer once the step has been given attention, and stay a while after
     if (c.text2) { const own = c.place && w.stage.cur?.id === c.id && w.stage.pres > .6 && w.stage.cur.says?.(w.stage), b = own || own === '' ? 0 : c.answer ? w.stage.told : c.slit ? w.observing : c.tunnel ? w.returned : (seen = w.aw.level > (seen ? .3 : .6)); say(c.title, own || (b ? c.text2 : c.text), c.id + (own || (b ? 2 : ''))) }
     // the roads show themselves when the idea has had its say, and then they stay
@@ -322,7 +324,7 @@ function boot() {
   }
   visit(location.hash.slice(1), false) || go(0, false)
   addEventListener('hashchange', () => visit(location.hash.slice(1), false) || go(0, false))
-  if (q.has('debug')) window.__mf = { world, mem, chart, go, ui, sound, open, visit, step(s, h = 1 / 30) { for (let t = 0; t < s; t += h) world.update(h); ui(); world.render() }, size: d => { dpr = top = d; size() } }
+  if (q.has('debug')) window.__mf = { ids: STARS, world, mem, chart, go, ui, sound, open, visit, step(s, h = 1 / 30) { for (let t = 0; t < s; t += h) world.update(h); ui(); world.render() }, size: d => { dpr = top = d; size() } }
   else { world.preload(); requestAnimationFrame(t => { prev = t; frame(t) }) }
   world.fadeT = 1
   requestAnimationFrame(() => body.classList.add('ready'))
