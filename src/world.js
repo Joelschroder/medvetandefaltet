@@ -189,6 +189,7 @@ export class World {
     const k = this.chT < .1 && this.t < .3 ? 1e3 : .95
     c.k = Math.min(1, (c.k ?? 1) + dt * .5)
     c.d = damp(c.d, fit, k, dt); c.p = damp(c.p, p0, k, dt); c.ty = damp(c.ty, ty, k, dt)
+    if (stage.cur?.cut) { c.d = fit; c.p = p0; c.ty = ty; this.camYaw = y0 } // somebody has cut out a piece of the film
     const breathe = this.still ? 0 : 1
     let dy = y0 - this.camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.camYaw += dy * (1 - Math.exp(-.85 * dt))
     this.par ??= { x: 0, y: 0 }; const pk = ptr.seen && !this.mobile ? 1 : 0
@@ -265,7 +266,7 @@ export class World {
     this.glow.position.copy(this.gaze); this.glow.quaternion.copy(this.cam.quaternion); this.glow.scale.setScalar(.7 + 1.1 * smooth(st.hold / 3)); this.glow.material.uniforms.uA.value = (stage.cur?.quiet ? 1 - stage.o : 1) * st.att * (1 - .8 * smooth((aw.level - .6) / .4)) * (seaFirst && !ch.slit ? .5 : 1) * (1 - st.tunnel) * (ch.answer ? .5 : 1); this.glow.visible = st.att > .01
 
     // ---- palette
-    const p = this.pal, q = this.palT, kc = 1 - Math.exp(-dt * (this.mon?.done ? .55 : 1.2)), O = this.palO, ok = O ? stage.o : 0 // some skies change as the answer opens
+    const p = this.pal, q = this.palT, kc = stage.cur?.cut ? 1 : 1 - Math.exp(-dt * (this.mon?.done ? .55 : 1.2)), O = this.palO, ok = O ? stage.cur?.mix ?? stage.o : 0 // some skies change as the answer opens
     for (const n of COLS) p[n].lerp(ok ? this.tmpC.copy(q[n]).lerp(O[n], ok) : q[n], kc); for (const n of NUMS) p[n] += (q[n] + (ok ? (O[n] - q[n]) * ok : 0) - p[n]) * kc
     const lit = 1 - (stage.cur?.dim ?? 0) * stage.pres // a scene may turn the evening down
     S.uSwell.value = p.swell; S.uStars.value = p.stars * lit; S.sky.uGlow.value = p.glow * lit * (1 + .06 * Math.sin(this.t * .5))
