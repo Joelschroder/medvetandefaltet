@@ -25,7 +25,7 @@ export function makeSky(shared) {
   return m
 }
 
-// like: another sea to share uniforms with. more: { uniforms, head, lift, wave, end } adds to the shaders of a sea that has something of its own in it.
+// like: another sea to share uniforms with. more: { uniforms, head, lift, wave, mirror, end } adds to the shaders of a sea that has something of its own in it.
 export function makeSea(shared, like, more = {}) {
   // polar grid, dense near the centre
   const R = 130, S = 160, pos = [], idx = []
@@ -88,7 +88,7 @@ export function makeSea(shared, like, more = {}) {
         vec2 ruv=vR.xy/vR.w+N.xz*vec2(.16,.22)*(.35+.65*lod);
         vec4 rf=vec4(0.); vec2 st=vec2(.0,.0045);
         rf=(texture2D(uRefl,ruv)*2.+texture2D(uRefl,ruv+st)+texture2D(uRefl,ruv-st)+texture2D(uRefl,ruv+st*2.2)+texture2D(uRefl,ruv-st*2.2))/6.;
-        float rF=mix(.34,1.,F); col=col*(1.-rf.a*rF)+rf.rgb*rF;
+        float rF=mix(.34,1.,F)${more.mirror ? '*' + more.mirror : ''}; col=col*(1.-rf.a*rF)+rf.rgb*rF;
         // light sinking into the field below the object
         vec2 od=p-uObj.xy; float ol=dot(od,od); float under=exp(-ol*.55)+.35*exp(-ol*.09);
         vec2 cp=p*3.1+g*2.+vec2(vnoise2(p*2.+uTime*.15),vnoise2(p*2.+7.-uTime*.13))*1.5;
