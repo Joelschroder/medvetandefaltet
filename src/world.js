@@ -283,7 +283,7 @@ export class World {
     const g = glow.visible, water = this.st.tunnel < .985; sea.visible = sky.visible = glow.visible = false
     const um = this.parts.u.uMirror; um.value = 1 // spray resting on the sea barely mirrors itself
     const lv = this.light.mesh.visible; this.light.mesh.visible = false
-    r.setClearColor(0, 0); if (water) { r.setRenderTarget(mirror.rt); r.clear(); r.render(scene, mirror.cam) } um.value = 0; this.light.mesh.visible = lv
+    r.setClearColor(0, 0); if (water && !this.stage.cur?.dry) { r.setRenderTarget(mirror.rt); r.clear(); r.render(scene, mirror.cam) } um.value = 0; this.light.mesh.visible = lv
     sea.visible = water; sky.visible = true; glow.visible = g
     r.setRenderTarget(post.main); r.clear(); r.render(scene, cam)
     post.render(this.t)

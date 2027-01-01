@@ -20,7 +20,7 @@ export const PLACES = [
   D('klangen', 'materien', 'ut', 'Klangen', 'Ton blir form', 'En ton kan bli en form.', 'Håll, så börjar plattan sjunga. Dra, så byter den ton.', 'Ingen ritar mönstret. Sanden hittar det själv.',
     { cam: [6.2, .50, .0, -.15], cam2: [5.9, .66, .0, -.12], fit: 1.55, hold: 3.6, linger: 4, pal: { top: '#010206', mid: '#080a18', hor: '#b89a70', glow: .34, a: '#4a5a88', b: '#ffeed0', acc: '#ffcf8a', line: '#c8b898', obj: '#d0b080', lines: .5, swell: .05 } }),
   D('mandalan', 'materien', 'in', 'Mandalan', 'Lånad form', 'Allt fast är lånat en stund.', 'Håll, så växer den korn för korn.', 'Släpp, så sveps den bort.',
-    { cam: [6.4, .70, .0, -.72], cam2: [6.0, .84, .0, -.74], cam3: [6.9, .42, .25, -.60], fit: 1.62, hold: 7.5, linger: .8, pal: { top: '#080306', mid: '#1e0e14', hor: '#ff9a50', glow: .62, deep: '#080306', a: '#8a4a38', b: '#ffe0b0', acc: '#ffb45a', line: '#ffb080', obj: '#ffa860', lines: .6, swell: .05 } }),
+    { cam: [6.4, .70, .0, -.72], cam2: [6.0, .84, .0, -.74], cam3: [6.9, .42, .25, -.60], fit: 1.72, hold: 6.2, linger: .8, pal: { top: '#080306', mid: '#1e0e14', hor: '#ff9a50', glow: .62, deep: '#080306', a: '#8a4a38', b: '#ffe0b0', acc: '#ffb45a', line: '#ffb080', obj: '#ffa860', lines: .6, swell: .05 } }),
 
   D('fladdermusen', 'livet', 'ut', 'Fladdermusen', 'Ser med öronen', 'En värld av ekon.', 'Det är natt. Ropa, så svarar världen.', 'Hur känns det att vara den som hör?',
     { cam: [6.8, .04, .10, .38], cam2: [6.2, .06, -.22, .42], fit: 1.72, hold: 3.8, pal: { top: '#000103', mid: '#010308', hor: '#2a4a78', glow: .07, deep: '#010206', a: '#2a4a98', b: '#d0e8ff', acc: '#9fd0ff', line: '#5a88c0', obj: '#3a5a98', lines: .16, swell: .04 } }),
