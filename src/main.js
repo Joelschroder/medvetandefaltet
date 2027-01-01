@@ -126,10 +126,11 @@ function boot() {
   // ---- the deeper level: cards, beside the thing itself
   const tall = matchMedia('(max-aspect-ratio: 1/1)')
   let card = -1, built = ''; const read = {} // the card you were on, per step
-  const place = (j, smooth) => { const e = cards.children[j], r = cards.children[0]; if (e) cards.scrollTo({ left: tall.matches ? e.offsetLeft - r.offsetLeft : 0, top: tall.matches ? 0 : e.offsetTop - (cards.clientHeight - e.offsetHeight) / 2, behavior: smooth && !still ? 'smooth' : 'instant' }) }
+  const low = matchMedia('(max-height:480px)'), room = () => cards.clientHeight - (low.matches ? 92 : 0) // on a low screen the name of the place covers the lowest part
+  const place = (j, smooth) => { const e = cards.children[j], r = cards.children[0]; if (e) cards.scrollTo({ left: tall.matches ? e.offsetLeft - r.offsetLeft : 0, top: tall.matches ? 0 : e.offsetTop - Math.max(8, (room() - e.offsetHeight) / 2), behavior: smooth && !still ? 'smooth' : 'instant' }) }
   const nearest = () => {
     let b = 0, m = 1e9
-    const v = !tall.matches, o = v ? cards.scrollTop + cards.clientHeight / 2 : cards.scrollLeft + cards.children[0].offsetLeft
+    const v = !tall.matches, o = v ? cards.scrollTop + room() / 2 : cards.scrollLeft + cards.children[0].offsetLeft
     for (const e of cards.children) { const d = Math.abs((v ? e.offsetTop + e.offsetHeight / 2 : e.offsetLeft) - o); if (d < m) { m = d; b = +e.dataset.j } }
     return b
   }

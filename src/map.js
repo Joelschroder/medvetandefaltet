@@ -31,13 +31,13 @@ const lerp = (a, b, t) => a + (b - a) * t, bow = (a, m, b) => Array.from({ lengt
 const hang = (a, b) => Array.from({ length: 17 }, (_, i) => { const t = i / 16, u = 1 - t; return [a[0] + (b[0] - a[0]) * (.5 * u * t + t * t), a[1] + (b[1] - a[1]) * (1.7 * u * t + t * t)] })
 
 // where everything stands. at: id -> [x, y, which way the name goes]. lines: [points, the stars it joins, colour]
-function tall(W, top, home) {
+function tall(W, top, home, here) {
   const at = {}, lines = [], heads = [], cx = W / 2, sx = Math.min(128, cx - 62), sway = k => cx + Math.sin(k * 1.15) * Math.min(26, W * .06)
   const spine = (ids, y, near, far) => {
     ids.forEach((id, k) => {
       at[id] = [sway(k), y, 'r']; const s = two(id)
       s.forEach(t => { const d = t.side === 'ut' ? -1 : 1; at[t.id] = [cx + d * sx, y + far * .43, 'b']; lines.push([hang(at[id], at[t.id]), [id, t.id], rgb(SIDES[t.side][1])]) })
-      y += s.length ? far : near
+      y += (s.length ? far : near) + (s.some(t => t.id === here) ? 20 : 0) // room for "Du är här" under a side star
     })
     return y
   }
@@ -64,13 +64,13 @@ function wide(W, H, home) {
   // the eye: six answers to the right, going down, and six to the left, going up. The people stand along the lids.
   const y0 = rows[1] + dy + 34 * k, ry = Math.min(300, (H - y0 - 84) / 2), ey = y0 + 30 + ry, ex = W / 2, rx = Math.min(330, Math.max(228, W * .185)), order = []
   ANSWERS.forEach((id, n) => {
-    const right = n < 6, row = right ? n : 11 - n, d = right ? 1 : -1, t = (row * 2 - 5) / 6, u = t * .90; at[id] = [ex + d * rx * .52 * Math.pow(1 - u * u, .45), ey + ry * u - 8, 'b']; lines.push([[[ex, ey - 8], at[id].slice(0, 2)], ['svaren', id], NIGHT, .5])
+    const right = n < 6, row = right ? n : 11 - n, d = right ? 1 : -1, t = (row * 2 - 5) / 6, u = t * .90; at[id] = [ex + d * rx * .52 * Math.pow(1 - u * u, .45), ey + ry * u - 8, id === 'mottagaren' ? 'r' : 'b']; lines.push([[[ex, ey - 8], at[id].slice(0, 2)], ['svaren', id], NIGHT, .5])
     two(id).forEach((p, j) => { const n = right ? j : 1 - j, v = (row * 4 - 11 + n * 2) / 12; at[p.id] = [ex + d * rx * Math.pow(1 - v * v, .40), ey + ry * v, right ? 'r' : 'l']; lines.push([twig(at[id], at[p.id], .2), [id, p.id], rgb(SIDES[p.side][1])]) }); order.push(...two(id).map(p => p.id))
   })
   at.svaren = [ex, ey - 8, 'b']; at.samtalet = [ex, ey + ry + 10, 'b']; order.splice(12, 0, 'samtalet'); heads.push(['Tolv svar', ex, y0 - 8])
   // to the right of it the field and you, to the left the place where the river ends
   const side = (ex - rx - 118) / 2, lx = W - side - 4, ly = ey + 8; LAB.forEach((c, n) => { const a = -Math.PI / 2 + n / 6 * TAU; at[c.id] = [lx + Math.cos(a) * 76, ly + Math.sin(a) * 88, 'b'] }); heads.push(['Fältet<br>och du', lx, ly - 22])
-  const hx = Math.max(158, side), hy = y0 + 62 * k; if (home) { at[LAST] = [hx, hy, 'b']; OTHERS.forEach(id => { const [x, y] = at[id]; lines.push([bow([x, y], [x + (hx - x) * .55, y < hy ? Math.max(y, hy - 84) : Math.min(y, hy + 60)], [hx, hy]), [id, LAST], [255, 214, 168], .22]) }) }
+  const hx = Math.max(146, side), hy = y0 + 62 * k; if (home) { at[LAST] = [hx, hy, 'b']; OTHERS.forEach(id => { const [x, y] = at[id]; lines.push([bow([x, y], [x + (hx - x) * .55, y < hy ? Math.max(y, hy - 84) : Math.min(y, hy + 60)], [hx, hy]), [id, LAST], [255, 214, 168], .22]) }) }
   return { at, lines, heads, key: [x0 + 190 * Math.min(1.2, k), 25 * k], h: H, paths: [all], loop: LAB.map(c => c.id), lids: order, note: [hx, hy + 62 * k, Math.min(290, Math.max(236, (ex - rx - 122 - hx) * 2))] }
 }
 // the same sky without names, for the place where you look at it with your own eyes: x from -1 to 1, y from 0 at the bottom to 1
@@ -82,7 +82,7 @@ export function constellation() {
 }
 
 export function makeMap(root, { mem, go, still, forgot }) {
-  root.innerHTML = '<div class="air"><canvas></canvas><canvas class="glow"></canvas><div class="note"><p></p><p class="count" aria-live="polite"></p></div><p class="key"></p><div class="names"></div><div class="forget"><p>Kartan sparas bara i den här webbläsaren.</p><button>Glöm min väg</button></div></div>'
+  root.innerHTML = '<div class="air"><canvas></canvas><canvas class="glow"></canvas><div class="note"><p></p><p class="count" aria-live="polite"></p></div><p class="key"></p><div class="names"></div><div class="forget"><p>Kartan sparas bara i&nbsp;den här webbläsaren.</p><button>Glöm min väg</button></div></div>'
   const air = root.firstChild, [sky, glow] = air.querySelectorAll('canvas'), names = air.querySelector('.names'), note = air.querySelector('.note'), key = air.querySelector('.key'), count = air.querySelector('.count'), forget = air.querySelector('.forget')
     key.innerHTML = Object.values(SIDES).map(([n, c]) => `<span><i style="--k:${c}"></i>${n}</span>`).join('')
 
@@ -122,12 +122,12 @@ export function makeMap(root, { mem, go, still, forgot }) {
     const big = W >= 1280 && H >= 690, room = big ? W : Math.min(W, 520); air.classList.toggle('wide', big); air.style.width = room + 'px'
     const n = STARS.filter(id => mem.seen[id]).length, home = whole(mem), all = n === STARS.length; count.textContent = !n ? 'Än är ingen tänd.' : all ? `Alla ${n} är tända.` : `${n} av ${STARS.length} är ${n === 1 ? 'tänd' : 'tända'}.` + (home ? ' Nu syns den sista.' : ''); note.firstChild.textContent = all ? 'Varje stjärna är en plats, och du har varit på alla.' : `Varje stjärna är en plats. Den tänds när du har varit där en stund.${home ? '' : ' Den sista syns när alla andra är tända.'}`
     note.style.cssText = key.style.cssText = ''
-    const m = big ? wide(W, H, home) : tall(room, note.offsetHeight + 34, home); air.style.height = m.h + (big ? 0 : 118) + 'px'
+    const m = big ? wide(W, H, home) : tall(room, note.offsetHeight + 34, home, here); air.style.height = m.h + (big ? 0 : 118) + 'px'
     if (m.note) { note.style.left = m.note[0] + 'px'; note.style.top = m.note[1] + 'px'; note.style.width = forget.style.width = m.note[2] + 'px' } else forget.style.width = ''
     key.style.left = m.key[0] + 'px'; key.style.top = m.key[1] + 'px'
     forget.hidden = !n; forget.style.left = (big ? m.note[0] : room / 2) + 'px'; forget.style.top = (big ? note.offsetTop + note.offsetHeight + 10 : m.h) + 'px'
     // names in the order you would walk
-    const star = id => { const c = chapter[id], [x, y, d] = m.at[id], on = mem.seen[id], me = id === here; return `<button class="${d}${c.side || c.lab ? ' s' : ''}${id === LAST ? ' last' : ''}${on ? ' on' : ''}${me ? ' me' : ''}" data-go="${id}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"${me ? ' aria-current="step"' : ''} aria-label="${NAME[id] ?? c.title}${on ? ', besökt' : ''}">${me || (id === LAST && !on) ? '<i></i>' : ''}<span>${NAME[id] ?? c.title}${me ? '<small>Du är här</small>' : ''}</span></button>` }
+    const star = id => { const c = chapter[id], [x, y, d] = m.at[id], on = mem.seen[id], me = id === here; return `<button class="${d}${c.side || c.lab ? ' s' : ''}${id === LAST ? ' last' : ''}${on ? ' on' : ''}${me ? ' me' : ''}${big && me && (c.thinker || ANSWERS.includes(id)) && id !== 'sjalen' ? ' beside' : ''}" data-go="${id}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"${me ? ' aria-current="step"' : ''} aria-label="${NAME[id] ?? c.title}${on ? ', besökt' : ''}">${me || (id === LAST && !on) ? '<i></i>' : ''}<span>${NAME[id] ?? c.title}${me ? '<small>Du är här</small>' : ''}</span></button>` }
     const walk = ids => ids.flatMap(id => [id, ...two(id).map(t => t.id)]).map(star).join(''), group = (n, html) => `<div role="group" aria-label="${n}">${html}</div>`
     names.innerHTML = m.heads.map(([t, x, y]) => `<h3 style="left:${x}px;top:${y}px">${t}</h3>`).join('') + group('Resan', walk([...JOURNEY, ...END])) + group('Fältet och du', walk(LAB.map(c => c.id))) + group('Tolv svar', walk(['svaren', ...ANSWERS, 'samtalet'])) + (home ? star(LAST) : '')
     paint(m, room, m.h)

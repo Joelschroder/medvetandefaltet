@@ -30,7 +30,7 @@ export const CARDS = {
   ],
   alla: [
     { k: 'tanke', t: 'Varje ljus i bilden är ett liv. Det tänds, lyser en stund och slocknar. Om idén stämmer är det apparaten som tar slut. Det den tog emot har aldrig varit dess eget, och det finns kvar.' },
-    { k: 'forskning', h: '117 miljarder ljus', t: 'Så många människor har fötts genom tiderna, enligt en uppskattning från 2022. Ungefär var femtonde av dem lever just nu. Du är en av dem som är tända samtidigt.', s: [['Population Reference Bureau', 'https://www.prb.org/articles/how-many-people-have-ever-lived-on-earth/embed/']] },
+    { k: 'forskning', h: '117 miljarder ljus', t: 'Så många människor har fötts genom tiderna, enligt en uppskattning från 2022. Ungefär var femtonde av dem lever just nu. Du är en av dem som är tända samtidigt.', s: [['Population Reference Bureau', 'https://www.prb.org/news/how-many-people-have-ever-lived-on-earth/']] },
     { k: 'kritik', h: 'Ljusen utan fält', t: 'Ta bort fältet ur bilden. Ljusen lyser ändå, vart och ett av egen kraft. Så ser de flesta hjärnforskare på det: varje hjärna gör sitt medvetande, och när den slutar är det slut. Bilden är vacker på båda sätten, men vackert är inte ett bevis.' }
   ]
 }
